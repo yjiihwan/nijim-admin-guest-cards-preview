@@ -61,7 +61,7 @@ Authorization: (기존 어드민 세션)
 POST /api/admin/centers/{centerId}/guest-features/{key}/apply
 Content-Type: application/json
 
-{ "memo": "…", "contact": "010-0000-0000" }   // 기능별 신청 폼 필드(선택)
+{ "memo": "…", "contact": "010-7000-0001" }   // 기능별 신청 폼 필드(선택)
 ```
 
 응답: `201` + §1과 동일한 단건 객체(`status: "PENDING"`).

@@ -289,7 +289,7 @@ const CONTACT_FIELDS = [
   {name:'preferredPeriod',label:'희망 시공 시기',type:'select',required:true,
    options:['1개월 이내','1~3개월 이내','3개월 이후','아직 미정 (상담 후 결정)']},
   {name:'managerName',label:'현장 담당자 이름',type:'text',required:true,placeholder:'예) 김민수'},
-  {name:'managerPhone',label:'현장 담당자 연락처',type:'tel',required:true,placeholder:'010-0000-0000'},
+  {name:'managerPhone',label:'현장 담당자 연락처',type:'tel',required:true,placeholder:'010-7000-0001'},
   {name:'etc',label:'추가 요청사항',type:'textarea',required:false,
    placeholder:'현장 상황 중 미리 알려주실 내용이 있으면 적어주세요. (선택)'},
 ];
@@ -740,7 +740,7 @@ function submitSurvey(key){
     } else {
       const v = val(f.name);
       if(f.required && !v) return setErr(f.name,'필수 입력 항목이에요.');
-      if(f.type==='tel' && v && !/^[0-9-+ ]{9,}$/.test(v)) return setErr(f.name,'연락처 형식을 확인해 주세요. (예: 010-0000-0000)');
+      if(f.type==='tel' && v && !/^[0-9-+ ]{9,}$/.test(v)) return setErr(f.name,'연락처 형식을 확인해 주세요. (예: 010-7000-0001)');
       data[f.name] = v;
     }
   });

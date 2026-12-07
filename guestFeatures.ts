@@ -508,7 +508,7 @@ const CONTACT_FIELDS: SurveyField[] = [
   { name: 'preferredPeriod', label: '희망 시공 시기', type: 'select', required: true,
     options: ['1개월 이내', '1~3개월 이내', '3개월 이후', '아직 미정 (상담 후 결정)'] },
   { name: 'managerName', label: '현장 담당자 이름', type: 'text', required: true, placeholder: '예) 김민수' },
-  { name: 'managerPhone', label: '현장 담당자 연락처', type: 'tel', required: true, placeholder: '010-0000-0000' },
+  { name: 'managerPhone', label: '현장 담당자 연락처', type: 'tel', required: true, placeholder: '010-7000-0001' },
   { name: 'etc', label: '추가 요청사항', type: 'textarea', required: false,
     placeholder: '현장 상황 중 미리 알려주실 내용이 있으면 적어주세요. (선택)' },
 ];
