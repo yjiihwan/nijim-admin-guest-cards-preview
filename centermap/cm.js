@@ -28,6 +28,16 @@ async function loadDict() {
 const typeName = (c) => (TYPES[c] ? TYPES[c].n : c);
 const thumbOf = (c) => (TYPES[c] && TYPES[c].tpl ? `${A}thumbs/${c}.png` : '');
 const topOf = (c) => (TYPES[c] && TYPES[c].tpl ? `${A}top/${c}.png` : '');
+const canFlip = (c) => !!(TYPES[c] && TYPES[c].tpl && TYPES[c].mir);
+// 3D 모형은 기본 치수의 0.85~1.2배에서 모양이 맞게 늘어남(FIT_RULES). 밖이면 안내 — 0.6~1.6배도 넘으면 «종류 확인»
+function sizeGap(x) {
+  const t = TYPES[x.t]; if (!t || !t.tpl || !t.bW) return null;
+  const ax = [['가로', x.W / t.bW], ['세로', x.D / t.bD], ['높이', x.H / t.bH]];
+  const out = ax.filter(([, k]) => k < 0.85 || k > 1.2); if (!out.length) return null;
+  const [n, k] = out.reduce((a, b) => (Math.abs(Math.log(b[1])) > Math.abs(Math.log(a[1])) ? b : a));
+  return { far: ax.some(([, v]) => v < 0.6 || v > 1.6), txt: `${n} ${k.toFixed(1).replace(/\.0$/, '')}배` };
+}
+function gapToast(x) { const g = sizeGap(x); if (g && g.far) toast(`기본 3D 모형보다 ${g.txt}예요. 다른 종류가 아닌지 확인해 주세요.`); }
 function specOf(row) { return { ref: row.id, t: row.t, b: row.b, m: row.b === '기타' ? '' : row.m, W: row.W, D: row.D, H: row.H }; }
 function otherSpec(c) { return DICT_BY['X-' + c] ? specOf(DICT_BY['X-' + c]) : null; }
 
@@ -270,7 +280,7 @@ function render() {
     const fh = Math.min(0.12, D * 0.12), fw = Math.min(0.3, W * 0.35);
     h += `<g class="it${on ? ' sel' : ''}${S.bad.has(it.id) ? ' bad' : ''}" data-k="item" data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.r})">`
       + `<rect class="box" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" rx="${Math.min(0.04, W / 20)}"/>`
-      + (top ? `<image href="${top}" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" preserveAspectRatio="none"/>` : `<rect x="${-W / 2 + 0.06}" y="${-D / 2 + 0.06}" width="${Math.max(0, W - 0.12)}" height="${Math.max(0, D - 0.12)}" fill="none" stroke="#B5B5BD" stroke-width="${1 / s}" stroke-dasharray="${4 / s} ${3 / s}"/>`)
+      + (top ? `<image href="${top}" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" preserveAspectRatio="none"${it.fl && canFlip(it.t) ? ' transform="scale(-1 1)"' : ''}/>` : `<rect x="${-W / 2 + 0.06}" y="${-D / 2 + 0.06}" width="${Math.max(0, W - 0.12)}" height="${Math.max(0, D - 0.12)}" fill="none" stroke="#B5B5BD" stroke-width="${1 / s}" stroke-dasharray="${4 / s} ${3 / s}"/>`)
       + `<path class="front" d="M${-fw / 2} ${-D / 2 - fh * 0.15}L0 ${-D / 2 - fh * 1.1}L${fw / 2} ${-D / 2 - fh * 0.15}Z"/></g>`;
   }
   world.innerHTML = h;
@@ -431,8 +441,9 @@ function renderSelbar() {
   let h = '';
   if (k === 'item') {
     const brand = o.b && o.b !== '기타' ? `${o.b} ${o.m}`.trim() : '기타 브랜드';
-    h = `<div class="info"><b>${esc(typeName(o.t))}</b><span>${esc(brand)}</span><span>${fmtM(o.W)} × ${fmtM(o.D)}m<em> · 높이 ${fmtM(o.H)}m</em></span></div>`
-      + b('rot', 'rot', '돌리기') + b('copy', 'copy', '복사') + b('model', 'swap', '모델') + b('del', 'del', '지우기', 'del');
+    const g = sizeGap(o);
+    h = `<div class="info"><b>${esc(typeName(o.t))}</b><span>${esc(brand)}</span><span>${fmtM(o.W)} × ${fmtM(o.D)}m<em> · 높이 ${fmtM(o.H)}m</em></span>${g ? `<span class="gap${g.far ? ' far' : ''}">${g.far ? `종류 확인 · 3D 모형 ${g.txt}` : `3D 모양 비슷하게 · ${g.txt}`}</span>` : ''}</div>`
+      + b('rot', 'rot', '돌리기') + (canFlip(o.t) ? b('mirror', 'flip', '좌우') : '') + b('copy', 'copy', '복사') + b('model', 'swap', '모델') + b('del', 'del', '지우기', 'del');
   } else if (k === 'wall') h = b('del', 'del', '지우기', 'del');
   else if (k === 'pillar') h = b('copy', 'copy', '복사') + b('del', 'del', '지우기', 'del');
   else if (k === 'stairs') h = b('rot', 'rot', '돌리기') + b('copy', 'copy', '복사') + b('del', 'del', '지우기', 'del');
@@ -463,6 +474,7 @@ function addItem(spec, x, y, opt = {}) {
   const f = floor();
   const it = { id: uid('i'), ref: spec.ref, t: spec.t, b: spec.b, m: spec.m, W: spec.W, D: spec.D, H: spec.H, x: snapTo(x, ISNAP), y: snapTo(y, ISNAP), r: opt.r || 0 };
   if (spec.qr) it.qr = spec.qr;
+  if (spec.fl && canFlip(spec.t)) it.fl = 1;
   const p = nearestFree(it, f, it.x, it.y);
   if (!p) { toast('놓을 빈자리가 없어요. 바닥을 넓히거나 다른 기구를 옮겨 주세요.'); return null; }
   const moved = Math.hypot(p[0] - it.x, p[1] - it.y) > 0.06;
@@ -470,6 +482,7 @@ function addItem(spec, x, y, opt = {}) {
   if (!opt.nosnap) snap();
   f.items.push(it);
   if (moved && !opt.quiet) toast('겹치지 않게 가까운 빈자리에 놓았어요');
+  else if (!opt.quiet) gapToast(it);
   return it;
 }
 function act(a) {
@@ -493,6 +506,8 @@ function act(a) {
   if (a === 'name') return openZoneSheet(o);
   if (a === 'width') { snap(); o.w = o.w === 0.9 ? 1.2 : o.w === 1.2 ? 1.8 : 0.9; changed(); return; }
   if (a === 'flip') { snap(); o.flip = !o.flip; changed(); return; }
+  // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음(정면·자리·크기 그대로) → 3D scale.x = -1
+  if (a === 'mirror') { snap(); if (o.fl) delete o.fl; else o.fl = 1; changed(); toast(o.fl ? '좌우를 뒤집었어요' : '원래 방향으로 돌렸어요'); return; }
 }
 // 겹치면 가까운 빈자리로
 function settle(it, msg) {
@@ -827,7 +842,7 @@ function brandTree(onlyType) {
   for (const x of DICT) { if (x.b === '기타' || (onlyType && x.t !== onlyType)) continue; ((t[x.b] = t[x.b] || {})[x.l || '기타 라인'] = t[x.b][x.l || '기타 라인'] || []).push(x); }
   return t;
 }
-function modelRow(x) { const th = thumbOf(x.t); return `<button class="cm-row" data-s="m:${esc(x.id)}">${th ? `<img src="${th}" alt="">` : NOIMG}<span class="tx"><b>${esc(x.b === '기타' ? typeName(x.t) : x.m)}</b><small>${esc(typeName(x.t))} · ${fmtM(x.W)}×${fmtM(x.D)}×${fmtM(x.H)}m${x.est ? ' · 치수 추정' : ''}${x.old ? ' · 단종' : ''}</small></span><span class="go">고르기</span></button>`; }
+function modelRow(x) { const th = thumbOf(x.t); return `<button class="cm-row" data-s="m:${esc(x.id)}">${th ? `<img src="${th}" alt="">` : NOIMG}<span class="tx"><b>${esc(x.b === '기타' ? typeName(x.t) : x.m)}</b><small>${esc(typeName(x.t))} · ${fmtM(x.W)}×${fmtM(x.D)}×${fmtM(x.H)}m${x.est ? ' · 치수 추정' : ''}${x.old ? ' · 단종' : ''}${(sizeGap(x) || {}).far ? ' · 3D 모형과 크기 차이 큼' : ''}</small></span><span class="go">고르기</span></button>`; }
 function openBrandSheet(onPick, onlyType) {
   const tree = brandTree(onlyType); let b = null, l = null;
   const draw = () => {
@@ -859,8 +874,9 @@ function openBrandSheet(onPick, onlyType) {
 }
 function openModelSheet(it) {
   openBrandSheet((sp) => {
-    snap(); Object.assign(it, { ref: sp.ref, t: sp.t, b: sp.b, m: sp.m, W: sp.W, D: sp.D, H: sp.H });
-    settle(it, '크기가 바뀌어 가까운 빈자리로 옮겼어요'); changed(); toast(`${sp.b === '기타' ? '기타 브랜드' : sp.m}(으)로 바꿨어요`);
+    snap(); Object.assign(it, { ref: sp.ref, t: sp.t, b: sp.b, m: sp.m, W: sp.W, D: sp.D, H: sp.H }); if (!canFlip(it.t)) delete it.fl;
+    settle(it, '크기가 바뀌어 가까운 빈자리로 옮겼어요'); changed(); const g = sizeGap(it);
+    toast(`${sp.b === '기타' ? '기타 브랜드' : sp.m}(으)로 바꿨어요${g && g.far ? ` · 기본 3D 모형보다 ${g.txt}예요. 다른 종류가 아닌지 확인해 주세요.` : ''}`);
   }, it.t);
 }
 async function openImport() {
@@ -886,7 +902,7 @@ async function openImport() {
 }
 function placeMany(rows) {
   const f = floor(); snap();
-  const [x0, y0, x1, y1] = outlineBounds(f.outline); let ok = 0, fail = 0;
+  const [x0, y0, x1, y1] = outlineBounds(f.outline); let ok = 0, fail = 0, far = 0;
   rows.sort((a, b) => String(a.zone || '').localeCompare(String(b.zone || '')) || (a.num || 0) - (b.num || 0));
   for (const r of rows) {
     const sp = { ...specOf(DICT_BY[r.ref]), qr: r.code };
@@ -899,9 +915,9 @@ function placeMany(rows) {
       if (fits(it, f, obs) && !obs.some((o) => sat(itemPoly(wide, EPS), o.P))) placed = true;
     }
     if (!placed) { const p = nearestFree(it, f, (x0 + x1) / 2, (y0 + y1) / 2); if (p) { it.x = p[0]; it.y = p[1]; placed = true; } }
-    if (placed) { f.items.push(it); ok++; } else fail++;
+    if (placed) { f.items.push(it); ok++; if ((sizeGap(it) || {}).far) far++; } else fail++;
   }
-  changed(); toast(fail ? `${ok}대를 놓았어요. ${fail}대는 빈자리가 없어 못 놓았어요.` : `${ok}대를 빈자리에 놓았어요. 끌어서 자리를 맞춰 주세요.`);
+  changed(); toast((fail ? `${ok}대를 놓았어요. ${fail}대는 빈자리가 없어 못 놓았어요.` : `${ok}대를 빈자리에 놓았어요. 끌어서 자리를 맞춰 주세요.`) + (far ? ` ${far}대는 기본 3D 모형과 크기 차이가 커요(눌러서 종류 확인).` : ''));
 }
 async function publish() {
   try { await store.publish(S.map); S.pub = JSON.parse(JSON.stringify(S.map)); S.save = 'ok'; updateBtns(); toast('고객 화면에 공개했어요'); }

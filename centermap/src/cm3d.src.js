@@ -106,6 +106,7 @@ export async function mount(el, opt = {}) {
         obj.userData.box = true;
       }
       obj.position.set(it.x, 0, it.y); obj.rotation.y = (-it.r * Math.PI) / 180; obj.userData.itemId = it.id;
+      if (it.fl && !obj.userData.box) obj.scale.x = -1;   // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음
       return obj;
     });
     const objs = await Promise.all(jobs);

@@ -106,6 +106,7 @@ export async function mount(el, opt = {}) {
         if (t && t.tpl) { try { obj = (await getModel(it.t)).clone(true); obj.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = true; m.receiveShadow = true; } }); fitMachine(obj, Wm, Dm, Hm); } catch (e) { obj = null; } }
         if (!obj) { obj = new THREE.Group(); const gg = new THREE.BoxGeometry(Wm, Hm, Dm), m = new THREE.Mesh(gg, M.base); m.position.y = Hm / 2; m.castShadow = true; obj.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(gg), M.edge); e.position.y = Hm / 2; obj.add(e); }
         obj.position.set(it.x, 0, it.y); obj.rotation.y = (-it.r * Math.PI) / 180;
+        if (it.fl && t && t.tpl) obj.scale.x = -1;   // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음
         obj.userData.itemId = it.id;
         const meshes = []; obj.traverse((m) => { if (m.isMesh) { m.material = M.base; m.userData.itemId = it.id; meshes.push(m); } });
         return { obj, meshes, it };
