@@ -180,7 +180,8 @@ async function main() {
   renderFloors(); renderParts(); T.setFloor(S.floor);
   if (Q.get('view') === 'top') setView('top'); else relabel();
   if (Q.get('g')) setGroup(Q.get('g'));
-  if (!Q.has('nohint')) showHint();
+  // 사용법 안내는 처음 한 번만 (레퍼런스 JFK·DFW)
+  if (!Q.has('nohint') && !localStorage.getItem('tour:hint')) { showHint(); try { localStorage.setItem('tour:hint', '1'); } catch {} }
   window.__tour = { S, T, info, levelsFor, countOf, GROUPS, openCard, closeCard, openVideo, setView, setFloor, setGroup, labelStat: () => S.labelStat, renderLabels };
   document.body.dataset.ready = '1';
 }
