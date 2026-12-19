@@ -274,7 +274,7 @@ function render() {
       + `<path class="front" d="M${-fw / 2} ${-D / 2 - fh * 0.15}L0 ${-D / 2 - fh * 1.1}L${fw / 2} ${-D / 2 - fh * 0.15}Z"/></g>`;
   }
   world.innerHTML = h;
-  renderOverlay(); renderLabels(); renderSelbar(); renderScale(); renderFloors(); renderTrayCounts(); updateBtns();
+  renderOverlay(); renderSelbar(); renderLabels(); renderScale(); renderFloors(); renderTrayCounts(); updateBtns();
   window.__cm.renders++;
 }
 function doorSvg(d, on, s) {
@@ -350,7 +350,7 @@ function renderLabels() {
   const ov = (a, b, g = 2) => a[0] < b[2] + g && b[0] < a[2] + g && a[1] < b[3] + g && b[1] < a[3] + g;
   const inView = (r) => r[0] >= 2 && r[1] >= 2 && r[2] <= W - 2 && r[3] <= H - 2;
   // 화면 위에 떠 있는 단추(확대·축척·안내 띠) 자리는 이름표를 피한다
-  const sr = stage.getBoundingClientRect(), blockers = ['.cm-zoom', '#scaleBar', '#banner'].map((q) => document.querySelector(q)).filter((el) => el && !el.hidden && el.offsetParent)
+  const sr = stage.getBoundingClientRect(), blockers = ['.cm-zoom', '#scaleBar', '#banner', '#selbar'].map((q) => document.querySelector(q)).filter((el) => el && !el.hidden && el.offsetParent)
     .map((el) => { const r = el.getBoundingClientRect(); return [r.left - sr.left, r.top - sr.top, r.right - sr.left, r.bottom - sr.top]; });
   let best = null;
   for (const fz of [12, 11, 10]) {
