@@ -114,7 +114,18 @@ export async function mount(el, opt = {}) {
     const cx = (x0 + x1) / 2, cz = (y0 + y1) / 2, S = Math.max(x1 - x0, y1 - y0);
     sun.position.set(cx - S * 0.4, S * 1.2, cz + S * 0.6); sun.target.position.set(cx, 0, cz);
     const sc = sun.shadow.camera; sc.left = -S; sc.right = S; sc.top = S; sc.bottom = -S; sc.far = S * 4; sc.updateProjectionMatrix();
-    ctl.target.set(cx, 0, cz); cam.position.set(cx - S * 0.25, S * 0.95, cz + S * 0.95); cam.lookAt(cx, 0, cz); ctl.update();
+    size();
+    // 세로로 긴 휴대폰 화면에서도 바닥 네 귀퉁이가 다 들어오도록 카메라를 뒤로 뺀다
+    const dir = new THREE.Vector3(-0.25, 0.95, 0.95).normalize(), corners = [];
+    for (const x of [x0, x1]) for (const z of [y0, y1]) for (const y of [0, 1.3]) corners.push(new THREE.Vector3(x, y, z));
+    let dist = S * 1.37;
+    ctl.target.set(cx, 0, cz);
+    for (let k = 0; k < 40; k++) {
+      cam.position.set(cx + dir.x * dist, dir.y * dist, cz + dir.z * dist); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld();
+      if (corners.every((c) => { const v = c.clone().project(cam); return Math.abs(v.x) <= 0.9 && Math.abs(v.y) <= 0.9; })) break;
+      dist *= 1.08;
+    }
+    ctl.maxDistance = Math.max(160, dist * 1.6); ctl.update();
     return { items: objs.length, boxes: objs.filter((o) => o.userData.box).length };
   }
   // 시험용: 3D 기구 겉상자 치수(m) — 사전 치수와 맞는지 잰다
