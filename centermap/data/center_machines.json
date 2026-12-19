@@ -1,0 +1,243 @@
+{
+"note": "미리보기용 가짜 «우리 센터 기구» 목록 — 실제 관리자에서는 기구 QR 등록 목록(API)을 씀",
+"items": [
+{
+"code": "PV001",
+"num": 1,
+"name": "체스트 프레스",
+"zone": "머신존",
+"ref": "M21c04eaa1"
+},
+{
+"code": "PV002",
+"num": 2,
+"name": "숄더 프레스",
+"zone": "머신존",
+"ref": "M059aff2d3"
+},
+{
+"code": "PV003",
+"num": 3,
+"name": "랫 풀다운",
+"zone": "머신존",
+"ref": "M3ca4f18d1"
+},
+{
+"code": "PV004",
+"num": 4,
+"name": "시티드 로우",
+"zone": "머신존",
+"ref": "Mae6961f7f"
+},
+{
+"code": "PV005",
+"num": 5,
+"name": "펙덱(플라이/리어델트)",
+"zone": "머신존",
+"ref": "M01a08768d"
+},
+{
+"code": "PV006",
+"num": 6,
+"name": "레그 익스텐션",
+"zone": "하체존",
+"ref": "M2937b15a7"
+},
+{
+"code": "PV007",
+"num": 7,
+"name": "시티드 레그컬",
+"zone": "하체존",
+"ref": "M5746184b0"
+},
+{
+"code": "PV008",
+"num": 8,
+"name": "이너·아우터 싸이",
+"zone": "하체존",
+"ref": "Mdc1999595"
+},
+{
+"code": "PV009",
+"num": 9,
+"name": "45° 레그프레스",
+"zone": "하체존",
+"ref": "Md7ea7a2af"
+},
+{
+"code": "PV010",
+"num": 10,
+"name": "핵 스쿼트",
+"zone": "하체존",
+"ref": "Mc975167aa"
+},
+{
+"code": "PV011",
+"num": 11,
+"name": "아이소 체스트 프레스",
+"zone": "머신존",
+"ref": "M078a7d520"
+},
+{
+"code": "PV012",
+"num": 12,
+"name": "아이소 인클라인 프레스",
+"zone": "머신존",
+"ref": "Mb62164129"
+},
+{
+"code": "PV013",
+"num": 13,
+"name": "아이소 랫 풀다운",
+"zone": "머신존",
+"ref": "M4734457c0"
+},
+{
+"code": "PV014",
+"num": 14,
+"name": "아이소 로우",
+"zone": "머신존",
+"ref": "M0413bd1f1"
+},
+{
+"code": "PV015",
+"num": 15,
+"name": "파워랙",
+"zone": "프리웨이트존",
+"ref": "M98edd0d38"
+},
+{
+"code": "PV016",
+"num": 16,
+"name": "파워랙",
+"zone": "프리웨이트존",
+"ref": "M98edd0d38"
+},
+{
+"code": "PV017",
+"num": 17,
+"name": "스미스 머신",
+"zone": "프리웨이트존",
+"ref": "M56f6ff478"
+},
+{
+"code": "PV018",
+"num": 18,
+"name": "올림픽 플랫 벤치",
+"zone": "프리웨이트존",
+"ref": "M0f17b110f"
+},
+{
+"code": "PV019",
+"num": 19,
+"name": "올림픽 인클라인 벤치",
+"zone": "프리웨이트존",
+"ref": "M8c6825e4a"
+},
+{
+"code": "PV020",
+"num": 20,
+"name": "조절 벤치",
+"zone": "프리웨이트존",
+"ref": "M302d4552d"
+},
+{
+"code": "PV021",
+"num": 21,
+"name": "조절 벤치",
+"zone": "프리웨이트존",
+"ref": "M302d4552d"
+},
+{
+"code": "PV022",
+"num": 22,
+"name": "덤벨 랙",
+"zone": "프리웨이트존",
+"ref": "M445a6ad1e"
+},
+{
+"code": "PV023",
+"num": 23,
+"name": "케이블 크로스오버",
+"zone": "머신존",
+"ref": "Ma59e9c2c9"
+},
+{
+"code": "PV024",
+"num": 24,
+"name": "프리처 컬 벤치",
+"zone": "프리웨이트존",
+"ref": "M602002a53"
+},
+{
+"code": "PV025",
+"num": 25,
+"name": "트레드밀",
+"zone": "유산소존",
+"ref": "M3c9d5bbd9"
+},
+{
+"code": "PV026",
+"num": 26,
+"name": "트레드밀",
+"zone": "유산소존",
+"ref": "M3c9d5bbd9"
+},
+{
+"code": "PV027",
+"num": 27,
+"name": "트레드밀",
+"zone": "유산소존",
+"ref": "M3c9d5bbd9"
+},
+{
+"code": "PV028",
+"num": 28,
+"name": "일립티컬",
+"zone": "유산소존",
+"ref": "M5b91df1ed"
+},
+{
+"code": "PV029",
+"num": 29,
+"name": "업라이트 바이크",
+"zone": "유산소존",
+"ref": "M9752f5e33"
+},
+{
+"code": "PV030",
+"num": 30,
+"name": "리컴번트 바이크",
+"zone": "유산소존",
+"ref": "M2e184b0dc"
+},
+{
+"code": "PV031",
+"num": 31,
+"name": "힙 쓰러스트",
+"zone": "하체존",
+"ref": "X-hip_thrust"
+},
+{
+"code": "PV032",
+"num": 32,
+"name": "시티드 카프레이즈",
+"zone": "하체존",
+"ref": "X-seated_calf_raise"
+},
+{
+"code": "PV033",
+"num": 33,
+"name": "원판 거치대",
+"zone": "프리웨이트존",
+"ref": "X-plate_tree"
+},
+{
+"code": "PV034",
+"num": 34,
+"name": "글루트 킥백",
+"zone": "하체존",
+"ref": "X-glute_kickback"
+}
+]
+}

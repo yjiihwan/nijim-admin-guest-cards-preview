@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>센터 맵 만들기 · 니짐내짐 사장님</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<link rel="stylesheet" href="cm.css">
+</head>
+<body>
+<div id="app" class="cm">
+  <header class="cm-top">
+    <a class="cm-back" id="backLink" href="../member.html" aria-label="뒤로">
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>
+    </a>
+    <div class="cm-title"><b>센터 맵</b><span id="centerName"></span></div>
+    <nav class="cm-floors" id="floors" aria-label="층"></nav>
+    <div class="cm-acts">
+      <button class="cm-ib" id="undoBtn" title="되돌리기 (Ctrl+Z)" aria-label="되돌리기"><svg viewBox="0 0 24 24"><path d="M9 7H5V3"/><path d="M5.6 7A8 8 0 1 1 4 12"/></svg><span>되돌리기</span></button>
+      <button class="cm-ib" id="redoBtn" title="다시하기 (Ctrl+Shift+Z)" aria-label="다시하기"><svg viewBox="0 0 24 24"><path d="M15 7h4V3"/><path d="M18.4 7A8 8 0 1 0 20 12"/></svg><span>다시하기</span></button>
+      <span class="cm-save" id="saveChip" role="status"></span>
+      <button class="cm-pill" id="viewBtn" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"/></svg><span>3D로 보기</span></button>
+      <button class="cm-pill pri" id="pubBtn"><span>고객에게 공개</span></button>
+      <button class="cm-ib" id="moreBtn" aria-label="더보기"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>
+    </div>
+  </header>
+
+  <div class="cm-body">
+    <div class="cm-tools" id="tools" role="toolbar" aria-label="그리기 도구"></div>
+    <main class="cm-stage" id="stage">
+      <svg id="svg" class="cm-svg" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <pattern id="gridS" width="1" height="1" patternUnits="userSpaceOnUse"><path d="M1 0H0V1" class="g1"/></pattern>
+        </defs>
+        <g id="world"></g>
+        <g id="overlay"></g>
+        <g id="labels"></g>
+      </svg>
+      <div class="cm-v3" id="v3" hidden></div>
+      <div class="cm-selbar" id="selbar" hidden></div>
+      <div class="cm-banner" id="banner" hidden></div>
+      <div class="cm-zoom">
+        <button class="cm-ib" id="zIn" aria-label="크게"><svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg></button>
+        <button class="cm-ib" id="zOut" aria-label="작게"><svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg></button>
+        <button class="cm-ib" id="zFit" aria-label="한눈에 보기"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+      </div>
+      <div class="cm-scale" id="scaleBar"><i></i><span></span></div>
+    </main>
+  </div>
+
+  <section class="cm-tray" id="tray" aria-label="기구 고르기">
+    <div class="cm-tray-head">
+      <div class="cm-tabs" id="tabs" role="tablist"></div>
+      <label class="cm-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.2-4.2"/></svg><input id="q" type="text" placeholder="기구·브랜드·모델 찾기" autocomplete="off"></label>
+      <button class="cm-pill" id="brandBtn">브랜드로 찾기</button>
+    </div>
+    <div class="cm-cards" id="cards"></div>
+  </section>
+</div>
+
+<div class="cm-sheet-bg" id="sheetBg" hidden><div class="cm-sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+<div class="cm-toast" id="toast" hidden></div>
+<div class="cm-coach" id="coach" hidden></div>
+<div class="cm-drag" id="dragGhost" hidden></div>
+
+<script src="config.js"></script>
+<script type="module" src="cm.js"></script>
+</body>
+</html>
