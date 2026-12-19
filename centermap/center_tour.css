@@ -1,0 +1,11 @@
+/* 센터 상세 «센터 둘러보기» 칸 — 기존 칸(정보·멤버십 구매) 사이에 끼우고 다른 칸은 건드리지 않는다 */
+html.notour .ct,html.notour .ct-gap{display:none}
+body.cd-page{margin:0;background:#F3F4F6}
+.ct{padding:18px 16px 18px;background:#fff}
+.ct-hd{display:flex;align-items:baseline;gap:8px;min-width:0}
+.ct-hd h3{margin:0;font-size:17px;font-weight:600;letter-spacing:-0.2px;line-height:20px;color:#000;flex:none}
+.ct-sub{font-size:13px;color:#8A8A93;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ct-map{position:relative;display:block;margin-top:12px;border-radius:12px;overflow:hidden;background:#F1F1F4;aspect-ratio:358/190}
+.ct-map img{display:block;width:100%;height:100%;object-fit:cover}
+.ct-3d{position:absolute;left:10px;top:10px;height:24px;padding:0 9px;border-radius:999px;background:rgba(22,22,28,.82);color:#fff;font-size:12px;font-weight:800;display:flex;align-items:center}
+.ct-btn{margin-top:12px;height:46px;border-radius:10px;background:#D4004E;color:#fff;font-size:15.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;text-decoration:none}
