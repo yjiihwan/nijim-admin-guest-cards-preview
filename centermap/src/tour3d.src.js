@@ -48,11 +48,21 @@ export async function mount(el, opt = {}) {
   ctl.addEventListener('change', () => { dirty(); listeners.forEach((f) => f('change')); });
   ctl.addEventListener('start', () => listeners.forEach((f) => f('start')));
   ctl.addEventListener('end', () => listeners.forEach((f) => f('end')));
+  // 느린 기기: 연속으로 그리는 동안 한 장이 평균 30ms(초당 33장)보다 오래 걸리면 그림자 끄기 → 화면 배율 1 로 낮춘다
+  const Q = { level: 0, dts: [], last: 0 };
+  function tick(t) {
+    if (Q.last && t - Q.last < 250) { Q.dts.push(t - Q.last); if (Q.dts.length > 40) Q.dts.shift(); }
+    Q.last = t;
+    if (Q.dts.length >= 30 && Q.level < 2) {
+      const avg = Q.dts.reduce((a, b) => a + b, 0) / Q.dts.length;
+      if (avg > 30) { Q.level++; Q.dts = []; if (Q.level === 1) { renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); } else { renderer.setPixelRatio(1); size(); } }
+    }
+  }
   (function loop(t) {
     if (!alive) return; requestAnimationFrame(loop);
     const moved = ctl.update();
     if (moved) need = Math.max(need, 1);
-    if (need > 0 || opt.always) { renderer.render(scene, cam); need--; fps.frames++; }
+    if (need > 0 || opt.always) { renderer.render(scene, cam); need--; fps.frames++; tick(t); } else Q.last = 0;
   })();
 
   const getModel = (c) => (cache[c] = cache[c] || loader.loadAsync(`${opt.base || 'models/'}${c}.glb`).then((g) => g.scene));
@@ -241,7 +251,7 @@ export async function mount(el, opt = {}) {
         const t = performance.now(); worst = Math.max(worst, t - last); last = t; n++;
         if (kind === 'rotate') { const off = persp.position.clone().sub(ctl.target); sph.setFromVector3(off); sph.theta += 0.02; off.setFromSpherical(sph); persp.position.copy(ctl.target).add(off); persp.lookAt(ctl.target); }
         else { const k = Math.sin((t - t0) / 600) * 0.01; persp.position.lerp(ctl.target, k); }
-        renderer.render(scene, cam);
+        renderer.render(scene, cam); tick(t);
         if (t - t0 < ms) requestAnimationFrame(step); else res();
       })();
     });
@@ -258,7 +268,7 @@ export async function mount(el, opt = {}) {
     const d = a.sub(b); d.y = 0; cam.position.add(d); ctl.target.add(d); cam.updateMatrixWorld(); ctl.update(); dirty(); listeners.forEach((f) => f('change'));
     return true;
   }
-  function stats() { return { items: items.length, visible: items.filter((x) => x.group.visible).length, byState: items.reduce((a, x) => { if (x.group.visible) a[x.state || 'base'] = (a[x.state || 'base'] || 0) + 1; return a; }, {}), view, floor: curFloor, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; }
+  function stats() { return { items: items.length, visible: items.filter((x) => x.group.visible).length, byState: items.reduce((a, x) => { if (x.group.visible) a[x.state || 'base'] = (a[x.state || 'base'] || 0) + 1; return a; }, {}), view, floor: curFloor, calls: renderer.info.render.calls, tris: renderer.info.render.triangles, quality: Q.level, pixelRatio: renderer.getPixelRatio(), shadows: renderer.shadowMap.enabled }; }
   function zoomBy(k) { if (view === 'top') { ortho.zoom = Math.min(8, Math.max(0.6, ortho.zoom * k)); ortho.updateProjectionMatrix(); } else { const off = persp.position.clone().sub(ctl.target).multiplyScalar(1 / k); if (off.length() > ctl.minDistance && off.length() < ctl.maxDistance) persp.position.copy(ctl.target).add(off); } ctl.update(); dirty(); listeners.forEach((f) => f('change')); }
   size();
   const api = { keepVisible, load, setFloor, setView, highlight, select, screenOf, floorLabelPos, bench, stats, fit, zoomBy, on: (f) => listeners.add(f), redraw: dirty, ids: () => items.filter((x) => x.group.visible).map((x) => x.it.id), view: () => view, renderer, dispose() { alive = false; clear(); renderer.dispose(); el.innerHTML = ''; } };
