@@ -202,6 +202,12 @@ function fit() {
   S.view = { s, tx: (W - (x1 - x0) * s) / 2 - x0 * s, ty: (H - (y1 - y0) * s) / 2 - y0 * s };
   render();
 }
+// 바닥을 넓혀 화면 밖으로 나가면 바닥 전체가 보이게 다시 맞춤
+function fitIfOut() {
+  const f = floor(); if (!f) return;
+  const [x0, y0, x1, y1] = outlineBounds(f.outline), a = toS(x0, y0), b = toS(x1, y1);
+  if (a[0] < 0 || a[1] < 0 || b[0] > stage.clientWidth || b[1] > stage.clientHeight) fit();
+}
 function zoomAt(f, cx, cy) {
   const s2 = Math.max(4, Math.min(220, S.view.s * f)), k = s2 / S.view.s;
   S.view = { s: s2, tx: cx - (cx - S.view.tx) * k, ty: cy - (cy - S.view.ty) * k };
@@ -638,6 +644,7 @@ function endOne(e, cancel) {
   if (g.k === 'rot') { settle(g.it, '돌렸더니 겹쳐서 가까운 빈자리로 옮겼어요'); changed(); return; }
   if (g.k === 'move' || g.k === 'wend' || g.k === 'zsize' || g.k === 'edge') {
     if (g.k === 'wend' && Math.hypot(g.w.x2 - g.w.x1, g.w.y2 - g.w.y1) < 0.5) { undoSilent(); toast('벽이 너무 짧아요'); }
+    if (g.k === 'edge') fitIfOut();
     changed(); return;
   }
   if (g.k === 'wall') {
