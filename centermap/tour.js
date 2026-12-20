@@ -101,12 +101,12 @@ const ICO_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12
 const ICO_X = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12" stroke="#55555C" stroke-width="2" stroke-linecap="round"/></svg>';
 function openCard(id) {
   const x = allItems().find((o) => o.it.id === id); if (!x) return closeCard();
-  S.sel = id; T.select(id);
+  S.sel = id; if (sheet.raf) sheet.selAfter = id; else T.select(id);   // 판이 움직이는 중(닫히다 다시 열기)이면 3D 강조는 판이 멈춘 뒤에 — 같은 프레임에 3D 다시 그리기가 겹치면 한 장 늦어짐
   const i = info(x.it), zone = (x.floor.zones || []).find((z) => x.it.x >= z.x && x.it.x <= z.x + z.w && x.it.y >= z.y && x.it.y <= z.y + z.h);
   const loc = [S.map.floors.length > 1 ? x.floor.name : '', zone ? zone.name : ''].filter(Boolean).join(' · ');
   const chips = (a, c) => (a.length ? a.map((p) => `<span class="chip ${c}">${esc(p)}</span>`).join('') : '<span class="chip n">없음</span>');
   $('card').innerHTML = `<div class="tr-grab"></div><button type="button" class="tr-x" data-close aria-label="닫기">${ICO_X}</button>
-    <div class="tc-head"><div class="tc-img">${i.img ? `<img src="${esc(i.img)}" alt="${esc(i.name)} 대표 그림">` : `<div class="noimg">${esc(i.type)}<br>그림 준비 중</div>`}</div>
+    <div class="tc-head"><div class="tc-img">${i.img ? `<img decoding="async" src="${esc(i.img)}" alt="${esc(i.name)} 대표 그림">` : `<div class="noimg">${esc(i.type)}<br>그림 준비 중</div>`}</div>
       <div><div class="tc-name">${esc(i.name)}</div><div class="tc-model">${esc([i.brand, i.model].filter(Boolean).join(' · ') || '브랜드 없는 기구')}</div>${loc ? `<div class="tc-loc">${esc(loc)}</div>` : ''}</div></div>
     <dl class="tc-parts"><dt>주 부위</dt><dd>${chips(i.pri, 'm')}</dd><dt>보조 부위</dt><dd>${chips(i.sec, 's')}</dd></dl>
     ${i.video ? `<button type="button" class="tc-video" data-video="${esc(i.video)}">${ICO_PLAY}사용법 보기</button>` : '<div class="tc-novideo">사용법 영상은 준비 중이에요</div>'}
@@ -155,6 +155,7 @@ function stepSpring(t) {
   paintSheet();
   if (!rest) { sheet.raf = requestAnimationFrame(stepSpring); return; }
   $('card').style.willChange = '';
+  if (sheet.selAfter) { const p = sheet.selAfter; sheet.selAfter = null; if (S.sel === p) T.select(p); }
   const f = sheet.done; sheet.done = null; if (f) f();
 }
 function stopSpring() { if (sheet.raf) { cancelAnimationFrame(sheet.raf); sheet.raf = 0; } }
