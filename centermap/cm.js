@@ -17,25 +17,27 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const fmtM = (mm) => (mm / 1000).toFixed(2).replace(/0$/, '').replace(/\.0$/, '');
 
 // ---------- 사전 ----------
-let TYPES = {}, TYPE_LIST = [], DICT = [], DICT_BY = {};
+let TYPES = {}, TYPE_LIST = [], DICT = [], DICT_BY = {}, NT = new Set(), OK = new Set();
 function rowObj(r) { return { id: r[0], b: r[1], l: r[2], m: r[3], t: r[4], W: r[5], D: r[6], H: r[7], est: r[8], old: r[9] }; }
 async function loadDict() {
   const [t, d] = await Promise.all([store.types(), store.dict()]);
   TYPE_LIST = t.types; TYPES = Object.fromEntries(TYPE_LIST.map((x) => [x.c, x]));
+  // 사전 줄 단위: nt = 맞는 3D 틀이 없어 상자로 그림 / ok = 출처로 확인된 치수(기본 틀과 크기 차이가 커도 «종류 확인» 알림 안 띄움)
+  NT = new Set(t.nt || []); OK = new Set(t.ok || []);
   DICT = d.rows.map(rowObj); DICT_BY = Object.fromEntries(DICT.map((x) => [x.id, x]));
   for (const x of DICT) { const ty = TYPES[x.t]; if (ty) ty.cnt = (ty.cnt || 0) + (x.b === '기타' ? 0 : 1); }
 }
 const typeName = (c) => (TYPES[c] ? TYPES[c].n : c);
 const thumbOf = (c) => (TYPES[c] && TYPES[c].tpl ? `${A}thumbs/${c}.png` : '');
-const topOf = (c) => (TYPES[c] && TYPES[c].tpl ? `${A}top/${c}.png` : '');
-const canFlip = (c) => !!(TYPES[c] && TYPES[c].tpl && TYPES[c].mir);
+const topOf = (c, ref) => (TYPES[c] && TYPES[c].tpl && !NT.has(ref) ? `${A}top/${c}.png` : '');
+const canFlip = (c, ref) => !!(TYPES[c] && TYPES[c].tpl && TYPES[c].mir && !NT.has(ref));
 // 3D 모형은 기본 치수의 0.85~1.2배에서 모양이 맞게 늘어남(FIT_RULES). 밖이면 안내 — 0.6~1.6배도 넘으면 «종류 확인»
 function sizeGap(x) {
-  const t = TYPES[x.t]; if (!t || !t.tpl || !t.bW) return null;
+  const t = TYPES[x.t], ref = x.ref || x.id; if (!t || !t.tpl || !t.bW || NT.has(ref)) return null;
   const ax = [['가로', x.W / t.bW], ['세로', x.D / t.bD], ['높이', x.H / t.bH]];
   const out = ax.filter(([, k]) => k < 0.85 || k > 1.2); if (!out.length) return null;
   const [n, k] = out.reduce((a, b) => (Math.abs(Math.log(b[1])) > Math.abs(Math.log(a[1])) ? b : a));
-  return { far: ax.some(([, v]) => v < 0.6 || v > 1.6), txt: `${n} ${k.toFixed(1).replace(/\.0$/, '')}배` };
+  return { far: !OK.has(ref) && ax.some(([, v]) => v < 0.6 || v > 1.6), txt: `${n}\u00a0${k.toFixed(1).replace(/\.0$/, '')}배` };
 }
 function gapToast(x) { const g = sizeGap(x); if (g && g.far) toast(`기본 3D 모형보다 ${g.txt}예요. 다른 종류가 아닌지 확인해 주세요.`); }
 function specOf(row) { return { ref: row.id, t: row.t, b: row.b, m: row.b === '기타' ? '' : row.m, W: row.W, D: row.D, H: row.H }; }
@@ -282,11 +284,11 @@ function render() {
   }
   for (const p of f.pillars) h += `<g class="pl${sel.k === 'pillar' && sel.id === p.id ? ' sel' : ''}" data-k="pillar" data-id="${p.id}"><rect x="${p.x - p.w / 2}" y="${p.y - p.d / 2}" width="${p.w}" height="${p.d}"/></g>`;
   for (const it of f.items) {
-    const W = it.W / 1000, D = it.D / 1000, top = topOf(it.t), on = sel.k === 'item' && sel.id === it.id;
+    const W = it.W / 1000, D = it.D / 1000, top = topOf(it.t, it.ref), on = sel.k === 'item' && sel.id === it.id;
     const fh = Math.min(0.12, D * 0.12), fw = Math.min(0.3, W * 0.35);
     h += `<g class="it${on ? ' sel' : ''}${S.bad.has(it.id) ? ' bad' : ''}" data-k="item" data-id="${it.id}" transform="translate(${it.x} ${it.y}) rotate(${it.r})">`
       + `<rect class="box" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" rx="${Math.min(0.04, W / 20)}"/>`
-      + (top ? `<image href="${top}" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" preserveAspectRatio="none"${it.fl && canFlip(it.t) ? ' transform="scale(-1 1)"' : ''}/>` : `<rect x="${-W / 2 + 0.06}" y="${-D / 2 + 0.06}" width="${Math.max(0, W - 0.12)}" height="${Math.max(0, D - 0.12)}" fill="none" stroke="#B5B5BD" stroke-width="${1 / s}" stroke-dasharray="${4 / s} ${3 / s}"/>`)
+      + (top ? `<image href="${top}" x="${-W / 2}" y="${-D / 2}" width="${W}" height="${D}" preserveAspectRatio="none"${it.fl && canFlip(it.t, it.ref) ? ' transform="scale(-1 1)"' : ''}/>` : `<rect x="${-W / 2 + 0.06}" y="${-D / 2 + 0.06}" width="${Math.max(0, W - 0.12)}" height="${Math.max(0, D - 0.12)}" fill="none" stroke="#B5B5BD" stroke-width="${1 / s}" stroke-dasharray="${4 / s} ${3 / s}"/>`)
       + `<path class="front" d="M${-fw / 2} ${-D / 2 - fh * 0.15}L0 ${-D / 2 - fh * 1.1}L${fw / 2} ${-D / 2 - fh * 0.15}Z"/></g>`;
   }
   world.innerHTML = h;
@@ -449,7 +451,7 @@ function renderSelbar() {
     const brand = o.b && o.b !== '기타' ? `${o.b} ${o.m}`.trim() : '기타 브랜드';
     const g = sizeGap(o);
     h = `<div class="info"><b>${esc(typeName(o.t))}</b><span>${esc(brand)}</span><span>${fmtM(o.W)} × ${fmtM(o.D)}m<em> · 높이 ${fmtM(o.H)}m</em></span>${g ? `<span class="gap${g.far ? ' far' : ''}">${g.far ? `종류 확인 · 3D 모형 ${g.txt}` : `3D 모양 비슷하게 · ${g.txt}`}</span>` : ''}</div>`
-      + b('rot', 'rot', '돌리기') + (canFlip(o.t) ? b('mirror', 'flip', '좌우') : '') + b('copy', 'copy', '복사') + b('model', 'swap', '모델') + b('del', 'del', '지우기', 'del');
+      + b('rot', 'rot', '돌리기') + (canFlip(o.t, o.ref) ? b('mirror', 'flip', '좌우') : '') + b('copy', 'copy', '복사') + b('model', 'swap', '모델') + b('del', 'del', '지우기', 'del');
   } else if (k === 'wall') h = b('del', 'del', '지우기', 'del');
   else if (k === 'pillar') h = b('copy', 'copy', '복사') + b('del', 'del', '지우기', 'del');
   else if (k === 'stairs') h = b('rot', 'rot', '돌리기') + b('copy', 'copy', '복사') + b('del', 'del', '지우기', 'del');
@@ -480,7 +482,7 @@ function addItem(spec, x, y, opt = {}) {
   const f = floor();
   const it = { id: uid('i'), ref: spec.ref, t: spec.t, b: spec.b, m: spec.m, W: spec.W, D: spec.D, H: spec.H, x: snapTo(x, ISNAP), y: snapTo(y, ISNAP), r: opt.r || 0 };
   if (spec.qr) it.qr = spec.qr;
-  if (spec.fl && canFlip(spec.t)) it.fl = 1;
+  if (spec.fl && canFlip(spec.t, spec.ref)) it.fl = 1;
   const p = nearestFree(it, f, it.x, it.y);
   if (!p) { toast('놓을 빈자리가 없어요. 바닥을 넓히거나 다른 기구를 옮겨 주세요.'); return null; }
   const moved = Math.hypot(p[0] - it.x, p[1] - it.y) > 0.06;
@@ -881,7 +883,7 @@ function openBrandSheet(onPick, onlyType) {
 }
 function openModelSheet(it) {
   openBrandSheet((sp) => {
-    snap(); Object.assign(it, { ref: sp.ref, t: sp.t, b: sp.b, m: sp.m, W: sp.W, D: sp.D, H: sp.H }); if (!canFlip(it.t)) delete it.fl;
+    snap(); Object.assign(it, { ref: sp.ref, t: sp.t, b: sp.b, m: sp.m, W: sp.W, D: sp.D, H: sp.H }); if (!canFlip(it.t, it.ref)) delete it.fl;
     settle(it, '크기가 바뀌어 가까운 빈자리로 옮겼어요'); changed(); const g = sizeGap(it);
     toast(`${sp.b === '기타' ? '기타 브랜드' : sp.m}(으)로 바꿨어요${g && g.far ? ` · 기본 3D 모형보다 ${g.txt}예요. 다른 종류가 아닌지 확인해 주세요.` : ''}`);
   }, it.t);
@@ -940,7 +942,7 @@ async function toggle3D(on = !S.v3) {
   if (on) {
     try {
       if (!V3) { const mod = await import(`./cm3d.js`); V3 = await mod.mount($('v3'), { base: `${A}models/` }); }
-      await V3.show(floor(), TYPES);
+      await V3.show(floor(), TYPES, NT);
     } catch (e) { console.error(e); toast('3D를 열지 못했어요'); }
   }
   render(); renderBanner();
@@ -997,7 +999,7 @@ $('floors').addEventListener('click', (e) => {
     S.map.floors.push(f); S.fid = f.id; S.sel = null; fit(); changed(); toast(`${f.name}을 만들었어요. 층 이름을 누르면 바꿀 수 있어요.`); return;
   }
   if (b.dataset.fl === S.fid) return openFloorSheet(floor());
-  S.fid = b.dataset.fl; S.sel = null; S.map.cur = S.fid; fit(); if (S.v3 && V3) V3.show(floor(), TYPES); changed();
+  S.fid = b.dataset.fl; S.sel = null; S.map.cur = S.fid; fit(); if (S.v3 && V3) V3.show(floor(), TYPES, NT); changed();
 });
 window.addEventListener('keydown', (e) => {
   if (e.target.closest && e.target.closest('input,textarea')) return;

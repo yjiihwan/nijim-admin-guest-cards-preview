@@ -68,7 +68,7 @@ export async function mount(el, opt = {}) {
   function inPoly([x, y], P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; }
 
   let seq = 0;
-  async function show(f, TYPES) {
+  async function show(f, TYPES, NT = new Set()) {
     const my = ++seq; clear();
     const O = f.outline, xs = O.map((p) => p[0]), ys = O.map((p) => p[1]);
     const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
@@ -91,7 +91,7 @@ export async function mount(el, opt = {}) {
     const jobs = f.items.map(async (it) => {
       const W = it.W / 1000, D = it.D / 1000, H = it.H / 1000, t = TYPES[it.t];
       let obj;
-      if (t && t.tpl) {
+      if (t && t.tpl && !NT.has(it.ref)) {
         try {
           const src = await getModel(it.t);
           obj = src.clone(true);

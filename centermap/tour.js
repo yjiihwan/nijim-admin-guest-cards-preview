@@ -16,6 +16,7 @@ const S = { map: null, types: {}, det: {}, names: {}, photos: {}, group: null, f
 async function loadData() {
   const types = await fetch(`${A}data/types.json`).then((r) => r.json());
   for (const t of types.types) S.types[t.c] = t;
+  S.nt = new Set(types.nt || []);   // 맞는 3D 틀이 없는 사전 줄 → 상자
   if (CFG.mode === 'api') {
     const r = await fetch(`${CFG.base}/api/pub/centermap/${encodeURIComponent(CFG.center)}`);
     const j = await r.json().catch(() => ({}));
@@ -174,7 +175,7 @@ async function main() {
       const pid = lb ? lb.id : id; if (pid) openCard(pid); else if (S.sel) closeCard();
     }
   });
-  await T.load(S.map, S.types);
+  await T.load(S.map, S.types, S.nt);
   $('load').hidden = true;
   S.floor = Q.get('floor') || 'all';
   renderFloors(); renderParts(); T.setFloor(S.floor);

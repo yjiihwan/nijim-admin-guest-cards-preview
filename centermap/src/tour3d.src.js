@@ -82,7 +82,7 @@ export async function mount(el, opt = {}) {
   const byId = new Map();
   function clear() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.clear(); items = []; byId.clear(); floors = []; }
 
-  async function load(map, TYPES) {
+  async function load(map, TYPES, NT = new Set()) {
     const my = ++seq; clear();
     let ox = 0;
     for (const f of map.floors) {
@@ -102,11 +102,11 @@ export async function mount(el, opt = {}) {
         sg.position.set(s.x, 0, s.y); sg.rotation.y = a; g.add(sg);
       }
       const objs = await Promise.all(f.items.map(async (it) => {
-        const Wm = it.W / 1000, Dm = it.D / 1000, Hm = it.H / 1000, t = TYPES[it.t]; let obj = null;
-        if (t && t.tpl) { try { obj = (await getModel(it.t)).clone(true); obj.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = true; m.receiveShadow = true; } }); fitMachine(obj, Wm, Dm, Hm); } catch (e) { obj = null; } }
+        const Wm = it.W / 1000, Dm = it.D / 1000, Hm = it.H / 1000, t = TYPES[it.t], tpl = !!(t && t.tpl && !NT.has(it.ref)); let obj = null;
+        if (tpl) { try { obj = (await getModel(it.t)).clone(true); obj.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = true; m.receiveShadow = true; } }); fitMachine(obj, Wm, Dm, Hm); } catch (e) { obj = null; } }
         if (!obj) { obj = new THREE.Group(); const gg = new THREE.BoxGeometry(Wm, Hm, Dm), m = new THREE.Mesh(gg, M.base); m.position.y = Hm / 2; m.castShadow = true; obj.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(gg), M.edge); e.position.y = Hm / 2; obj.add(e); }
         obj.position.set(it.x, 0, it.y); obj.rotation.y = (-it.r * Math.PI) / 180;
-        if (it.fl && t && t.tpl) obj.scale.x = -1;   // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음
+        if (it.fl && tpl) obj.scale.x = -1;   // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음
         obj.userData.itemId = it.id;
         const meshes = []; obj.traverse((m) => { if (m.isMesh) { m.material = M.base; m.userData.itemId = it.id; meshes.push(m); } });
         return { obj, meshes, it };
