@@ -45,7 +45,7 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .tr-parts button.on{background:var(--pri);border-color:var(--pri);color:#fff}
 .tr-parts button.on small{color:#FFD3E2}
 /* 기구 카드: 휴대폰 = 아래에서 올라오는 판 */
-.tr-card{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:72%;overflow-y:auto;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.14);padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
+.tr-card{position:absolute;z-index:8;left:0;right:0;bottom:0;max-height:72%;overflow-y:auto;overscroll-behavior:contain;backface-visibility:hidden;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -6px 24px rgba(0,0,0,.14);padding:8px 18px calc(18px + env(safe-area-inset-bottom))}
 .tr-card[hidden]{display:none}
 .tr-grab{width:40px;height:5px;border-radius:3px;background:#DADAE0;margin:0 auto 10px}
 .tr-x{position:absolute;right:10px;top:10px;width:36px;height:36px;border-radius:50%;background:#F1F1F4;display:flex;align-items:center;justify-content:center}

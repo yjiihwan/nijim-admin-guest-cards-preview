@@ -1,4 +1,4 @@
-// 손님 «센터 둘러보기» — 층 고르기·부위 강조(개수)·기구 카드(사진·부위·사용법 영상·운동)·위에서 보기 이름표
+// 손님 «센터 둘러보기» — 층 고르기·부위 강조(개수)·기구 카드(사진·부위·사용법 영상·운동, 스프링 판)
 import { mount } from './tour3d.js';
 const CFG = Object.assign({ mode: 'local', center: 'preview', centerName: '', assets: '', base: '', back: '' }, window.TOUR_CONFIG || {});
 const A = CFG.assets, $ = (id) => document.getElementById(id);
@@ -68,57 +68,32 @@ function renderParts() {
 }
 function applyHighlight() { T.highlight(S.group ? levelsFor(S.group) : null); }
 
-// ---------- 위에서 보기 이름표: 서로 겹치지 않게, 화면 밖으로 잘리지 않게 ----------
-const mctx = document.createElement('canvas').getContext('2d');
-const FONT = getComputedStyle(document.body).fontFamily;
-const tw = (t, fz) => { mctx.font = `700 ${fz}px ${FONT}`; return mctx.measureText(t).width; };
+// ---------- 층 이름표(전체 보기) ----------
 let raf = 0;
 const relabel = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderFloorNames(); renderLabels(); }); };
 function renderFloorNames() {
   if (S.floor !== 'all' || S.map.floors.length < 2) { $('flab').innerHTML = ''; return; }
   $('flab').innerHTML = T.floorLabelPos().map((f) => { const above = f.bb[1] > 110; return `<span class="tr-fl${above ? '' : ' in'}" style="left:${(f.bb[0] + f.bb[2]) / 2}px;top:${above ? f.bb[1] : f.bb[1] + 4}px">${esc(f.name)}</span>`; }).join('');
 }
+// 위에서 보기도 3D 처럼 지도만 (형 12-20 «이름 띄우지 말고») — 기구는 눌러서 카드로 본다
 function renderLabels() {
-  const L = $('labels'), ln = $('lines'), st = $('stage');
-  if (S.view !== 'top') { L.innerHTML = ''; ln.innerHTML = ''; S.labelStat = null; return; }
-  const W = st.clientWidth, H = st.clientHeight, sr = st.getBoundingClientRect();
-  const lv = S.group ? levelsFor(S.group) : null;
-  const vis = visItems().map(({ it }) => ({ it, s: T.screenOf(it.id), i: info(it) })).filter((o) => o.s && o.s.bb[2] > 0 && o.s.bb[0] < W && o.s.bb[3] > 0 && o.s.bb[1] < H);
-  vis.sort((a, b) => a.s.c[1] - b.s.c[1] || a.s.c[0] - b.s.c[0]);
-  const ov = (a, b, g = 2) => a[0] < b[2] + g && b[0] < a[2] + g && a[1] < b[3] + g && b[1] < a[3] + g;
-  const inView = (r) => r[0] >= 2 && r[1] >= 2 && r[2] <= W - 2 && r[3] <= H - 2;
-  const blockers = ['.tr-zoom', '#floors', '#hint', '#card', ...document.querySelectorAll('.tr-fl')].map((q) => (typeof q === 'string' ? document.querySelector(q) : q)).filter((el) => el && !el.hidden && el.offsetParent && (el.children.length || el.classList.contains('tr-fl')))
-    .map((el) => { const r = el.getBoundingClientRect(); return [r.left - sr.left - 3, r.top - sr.top - 3, r.right - sr.left + 3, r.bottom - sr.top + 3]; }).filter((r) => r[2] > 0 && r[0] < W && r[3] > 0 && r[1] < H);
-  let best = null;
-  for (const fz of [12, 11, 10]) {
-    const placed = [...blockers], out = []; let fail = 0, cost = 0;
-    for (const o of vis) {
-      const txt = o.i.label, w = Math.ceil(tw(txt, fz)) + 14, h = 20;
-      const [cx, cy] = o.s.c, bb = o.s.bb, cands = [[cx, cy], [cx, bb[1] - h / 2 - 2], [cx, bb[3] + h / 2 + 2], [bb[0] - w / 2 - 2, cy], [bb[2] + w / 2 + 2, cy]];
-      for (let k = 1; k <= 10; k++) for (let j = 0; j < 20; j++) { const an = (j / 20) * Math.PI * 2; cands.push([cx + Math.cos(an) * k * (w * 0.3 + 6), cy + Math.sin(an) * k * (h * 0.7 + 4)]); }
-      let pick = null, pc = 1e9;
-      for (const [x, y] of cands) {
-        const r = [x - w / 2, y - h / 2, x + w / 2, y + h / 2];
-        if (!inView(r) || placed.some((q) => ov(q, r))) continue;
-        const d = Math.hypot(x - cx, y - cy), hits = vis.reduce((a, q) => a + (q !== o && ov(q.s.bb, r, -2) ? 1 : 0), 0);
-        const c = d + hits * 22; if (c < pc) { pc = c; pick = r; }
-      }
-      if (!pick) { fail++; continue; }
-      cost += pc; placed.push(pick); out.push({ id: o.it.id, txt, r: pick, fz, c: o.s.c, bb, lv: lv ? lv.get(o.it.id) || 'dim' : '' });
-    }
-    const score = fail * 1e6 + cost + (12 - fz) * vis.length * 5;
-    if (!best || score < best.score) best = { out, fail, fz, score };
-    if (!fail && fz === 12) break;
+  $('labels').innerHTML = ''; $('lines').innerHTML = '';
+  S.labelStat = S.view === 'top' ? { visible: visItems().length, n: 0, labels: [] } : null;
+}
+// 위에서 보기 누르기: 작은 기구도 손가락(44px)으로 눌리게 눌리는 범위를 넓히고, 겹치면 가장 가까운 기구
+const TAP = 44;
+function pickTop(hitId, pt) {
+  if (!pt) return hitId;
+  let best = null, bd = Infinity;
+  for (const id of T.ids()) {
+    const s = T.screenOf(id); if (!s) continue;
+    const [x0, y0, x1, y1] = s.bb, px = Math.max(0, (TAP - (x1 - x0)) / 2), py = Math.max(0, (TAP - (y1 - y0)) / 2);
+    if (pt.x < x0 - px || pt.x > x1 + px || pt.y < y0 - py || pt.y > y1 + py) continue;
+    const edge = Math.hypot(Math.max(x0 - pt.x, 0, pt.x - x1), Math.max(y0 - pt.y, 0, pt.y - y1));
+    const d = (id === hitId ? -1 : edge) * 1e4 + Math.hypot(pt.x - s.c[0], pt.y - s.c[1]);
+    if (d < bd) { bd = d; best = id; }
   }
-  let h = '', g = '';
-  for (const l of best.out) {
-    const [x0, y0, x1, y1] = l.r, mx = (x0 + x1) / 2, my = (y0 + y1) / 2, inside = mx > l.bb[0] && mx < l.bb[2] && my > l.bb[1] && my < l.bb[3];
-    if (!inside) g += `<line x1="${l.c[0].toFixed(1)}" y1="${l.c[1].toFixed(1)}" x2="${mx.toFixed(1)}" y2="${my.toFixed(1)}"/>`;
-    h += `<span class="tr-lb ${l.lv}${S.sel === l.id ? ' sel' : ''}" data-id="${esc(l.id)}" style="left:${x0.toFixed(1)}px;top:${y0.toFixed(1)}px;width:${(x1 - x0).toFixed(1)}px;font-size:${l.fz}px">${esc(l.txt)}</span>`;
-  }
-  ln.innerHTML = g; L.innerHTML = h;
-  let overlap = 0; for (let i = 0; i < best.out.length; i++) for (let j = i + 1; j < best.out.length; j++) if (ov(best.out[i].r, best.out[j].r, 0)) overlap++;
-  S.labelStat = { visible: vis.length, n: best.out.length, hidden: best.fail, overlap, clipped: best.out.filter((l) => !inView(l.r)).length, covered: best.out.filter((l) => blockers.some((b) => ov(b, l.r, 0))).length, fz: best.fz, labels: best.out.map((l) => ({ id: l.id, txt: l.txt, r: l.r })) };
+  return best || hitId;
 }
 
 // ---------- 기구 카드 ----------
@@ -136,12 +111,93 @@ function openCard(id) {
     <dl class="tc-parts"><dt>주 부위</dt><dd>${chips(i.pri, 'm')}</dd><dt>보조 부위</dt><dd>${chips(i.sec, 's')}</dd></dl>
     ${i.video ? `<button type="button" class="tc-video" data-video="${esc(i.video)}">${ICO_PLAY}사용법 보기</button>` : '<div class="tc-novideo">사용법 영상은 준비 중이에요</div>'}
     <div class="tc-ex"><h4>이 기구로 할 수 있는 운동</h4>${i.ex.length ? `<ul>${i.ex.map((e, k) => `<li><span>${k + 1}</span>${esc(e)}</li>`).join('')}</ul>` : '<ul><li>운동 목록을 준비 중이에요</li></ul>'}</div>`;
-  $('card').hidden = false; $('tr').classList.add('cardon'); $('card').scrollTop = 0;
-  requestAnimationFrame(() => { const st = $('stage').getBoundingClientRect(), c = $('card').getBoundingClientRect(), W = st.width, H = st.height;
-    const free = c.left > st.left + W * 0.4 ? [0, 50, c.left - st.left - 8, H] : [0, 50, W - 60, c.top - st.top - 8];
-    T.keepVisible(id, free); relabel(); });
+  $('card').scrollTop = 0; $('tr').classList.add('cardon');
+  sheetOpen();
 }
-function closeCard() { S.sel = null; T.select(null); $('card').hidden = true; $('card').innerHTML = ''; $('tr').classList.remove('cardon'); relabel(); }
+// 닫기: 판만 내려가고 3D 시점·크기는 그대로. 강조 풀기(3D 다시 그리기)는 판이 다 내려간 뒤에 — 움직이는 동안 3D 를 안 그림
+function closeCard(v) {
+  if (!S.sel && sheet.target !== 0) return;
+  S.sel = null; $('tr').classList.remove('cardon');
+  const fling = typeof v === 'number' && v > 300;
+  sheetClose(() => { if (!S.sel) { T.select(null); $('card').innerHTML = ''; } }, fling ? SPRING.fling : SPRING.close, typeof v === 'number' ? v : undefined);
+}
+
+// ---------- 기구 카드 판 움직임 (apple-design 스킬 §3 끊김 없이 되잡기·§4 스프링·§5 손 뗀 속도 넘기기·§6 던진 방향 예측·§9 끝에서 버팀·§11 transform 만·§14 동작 줄이기) ----------
+// 판은 3D 위에 덮이는 층 — 3D 영역 크기·카메라는 건드리지 않는다. 움직이는 값은 transform 하나(휴대폰 translateY, PC translateX).
+const RM = matchMedia('(prefers-reduced-motion: reduce)'), PC = matchMedia('(min-width:900px)');
+const SPRING = { open: { damping: 1, response: 0.34 }, close: { damping: 1, response: 0.3 }, fling: { damping: 0.8, response: 0.3 } };
+const sheet = { pos: 0, v: 0, target: null, sp: SPRING.open, raf: 0, last: 0, done: null, openedAt: 0, log: [], drag: null };
+const axis = () => (PC.matches ? 'x' : 'y');
+const dist = () => { const c = $('card'); return (axis() === 'x' ? c.offsetWidth + 16 : c.offsetHeight) + 32; };
+function paintSheet() {
+  const c = $('card');
+  if (RM.matches) { c.style.transform = ''; c.style.opacity = String(Math.max(0, Math.min(1, 1 - sheet.pos))); return; }
+  c.style.opacity = '';
+  c.style.transform = sheet.pos === 0 && sheet.target === 0 && !sheet.raf ? '' : axis() === 'x' ? `translate3d(${sheet.pos.toFixed(2)}px,0,0)` : `translate3d(0,${sheet.pos.toFixed(2)}px,0)`;
+}
+function runSpring(target, sp, v0, done) {
+  sheet.target = target; sheet.sp = sp; if (v0 !== undefined) sheet.v = v0; sheet.done = done || null;
+  const c = $('card'); c.style.willChange = RM.matches ? 'opacity' : 'transform';
+  if (!sheet.raf) { sheet.last = 0; sheet.raf = requestAnimationFrame(stepSpring); }
+}
+function stepSpring(t) {
+  sheet.raf = 0;
+  const dt = sheet.last ? Math.min(1 / 30, (t - sheet.last) / 1000) : 1 / 60; sheet.last = t;
+  if (RM.matches) {   // 동작 줄이기: 0.18초 흐려짐 (pos 0=보임, 1=안 보임)
+    const goal = sheet.target === 0 ? 0 : 1, d = dt / 0.18; sheet.pos = goal > sheet.pos ? Math.min(goal, sheet.pos + d) : Math.max(goal, sheet.pos - d); sheet.v = 0;
+  } else {
+    const { damping, response } = sheet.sp, k = (2 * Math.PI / response) ** 2, cc = (4 * Math.PI * damping) / response, n = Math.ceil(dt / (1 / 240)), h = dt / n;
+    for (let i = 0; i < n; i++) { const a = -k * (sheet.pos - sheet.target) - cc * sheet.v; sheet.v += a * h; sheet.pos += sheet.v * h; }
+  }
+  const goal = RM.matches ? (sheet.target === 0 ? 0 : 1) : sheet.target, rest = Math.abs(sheet.pos - goal) < 0.4 && Math.abs(sheet.v) < 4;
+  if (rest) { sheet.pos = goal; sheet.v = 0; }
+  if (sheet.log.length < 4000) sheet.log.push([+t.toFixed(2), +sheet.pos.toFixed(2)]);
+  paintSheet();
+  if (!rest) { sheet.raf = requestAnimationFrame(stepSpring); return; }
+  $('card').style.willChange = '';
+  const f = sheet.done; sheet.done = null; if (f) f();
+}
+function stopSpring() { if (sheet.raf) { cancelAnimationFrame(sheet.raf); sheet.raf = 0; } }
+function sheetOpen() {
+  const c = $('card'), wasHidden = c.hidden;
+  if (!wasHidden && sheet.target === 0) { if (!sheet.raf) paintSheet(); return; }   // 이미 떠 있음 → 내용만 바뀜
+  sheet.openedAt = performance.now(); sheet.done = null;
+  if (!wasHidden) { runSpring(0, SPRING.open); return; }   // 닫히던 중에 다시 열기 → 그 자리·그 속도에서 다시 올라옴
+  c.hidden = false; sheet.pos = RM.matches ? 1 : dist(); sheet.v = 0; sheet.target = 0; paintSheet();
+  // 고른 기구 강조로 3D 를 그리는 프레임을 먼저 보내고 판을 움직인다(같은 프레임에 겹치면 첫 장면이 끊김)
+  requestAnimationFrame(() => requestAnimationFrame(() => { if (sheet.target === 0 && !sheet.drag) runSpring(0, SPRING.open); }));
+}
+function sheetClose(after, sp = SPRING.close, v0) {
+  const c = $('card'); if (c.hidden) { after && after(); return; }
+  runSpring(RM.matches ? 1 : dist(), sp, v0, () => { c.hidden = true; c.style.transform = ''; c.style.opacity = ''; sheet.target = null; after && after(); });
+}
+// 휴대폰: 판을 손으로 끌어내려 닫기 — 내용이 맨 위일 때 아래로 끌면 판이 손가락을 1:1 로 따라옴, 움직이는 중에 잡아도 그 자리에서 이어짐
+const rubber = (o, dim, k = 0.55) => (o * dim * k) / (dim + k * Math.abs(o));
+const project = (v, r = 0.998) => ((v / 1000) * r) / (1 - r);
+function dragStart(e) {
+  if (axis() !== 'y' || RM.matches || e.touches.length > 1) return;
+  const moving = !!sheet.raf; stopSpring();
+  sheet.drag = { y0: e.touches[0].clientY, p0: sheet.pos, own: moving, top: $('card').scrollTop <= 0, hist: [[performance.now(), sheet.pos]], resume: moving };
+}
+function dragMove(e) {
+  const d = sheet.drag; if (!d) return;
+  const y = e.touches[0].clientY, dy = y - d.y0;
+  if (!d.own) { if (d.top && dy > 0) { d.own = true; d.y0 = y; } else if (Math.abs(dy) > 6) { sheet.drag = null; if (d.resume) runSpring(sheet.target, sheet.sp); return; } else return; }
+  e.preventDefault();
+  let p = d.p0 + (y - d.y0); if (p < 0) p = rubber(p, $('card').offsetHeight);
+  sheet.pos = p; d.hist.push([performance.now(), p]); if (d.hist.length > 6) d.hist.shift();
+  $('card').style.transform = `translate3d(0,${p.toFixed(2)}px,0)`;
+}
+function dragEnd() {
+  const d = sheet.drag; sheet.drag = null; if (!d) return;
+  if (!d.own) { if (d.resume) runSpring(sheet.target, sheet.sp); return; }
+  const h = d.hist, a = h[0], b = h[h.length - 1], v = b[0] - a[0] > 0 ? ((b[1] - a[1]) / (b[0] - a[0])) * 1000 : 0;
+  const D = dist(), end = sheet.pos + project(v), close = Math.abs(v) > 500 ? v > 0 : end > D * 0.4;
+  if (close) closeCard(v); else runSpring(0, SPRING.open, v);
+}
+{ const c = $('card'); c.addEventListener('touchstart', dragStart, { passive: true }); c.addEventListener('touchmove', dragMove, { passive: false }); c.addEventListener('touchend', dragEnd); c.addEventListener('touchcancel', dragEnd); }
+// 기구를 누른 손가락이 막 올라오는 판의 단추(사용법 보기 등)까지 누르지 않게 — 열린 직후 0.45초 안의 판 안 클릭은 버림
+window.addEventListener('click', (e) => { if (performance.now() - sheet.openedAt < 450 && $('card').contains(e.target)) { e.stopPropagation(); e.preventDefault(); } }, true);
 const ytId = (u) => { const m = String(u).match(/(?:v=|youtu\.be\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : ''; };
 function openVideo(url) {
   const x = allItems().find((o) => o.it.id === S.sel), i = x ? info(x.it) : { name: '' }, id = ytId(url);
@@ -167,12 +223,10 @@ async function main() {
   $('cname').textContent = CFG.centerName || S.map.name || '';
   const st = $('stage');
   T = await mount($('gl'), { base: `${A}models/`, keep: Q.has('keep'), pad: { t: 52, b: 12, l: 10, r: 58 } });
-  // 이름표는 손가락을 막지 않는다(끌기·확대가 이름표 위에서 시작해도 지도가 움직임) — 짧게 누른 자리에 이름표가 있으면 그 기구
-  T.on((k, id, pt) => {
+    T.on((k, id, pt) => {
     if (k === 'change') relabel(); if (k === 'start') hideHint();
     if (k === 'pick') {
-      const lb = S.view === 'top' && S.labelStat && pt ? S.labelStat.labels.find((l) => pt.x >= l.r[0] - 2 && pt.x <= l.r[2] + 2 && pt.y >= l.r[1] - 2 && pt.y <= l.r[3] + 2) : null;
-      const pid = lb ? lb.id : id; if (pid) openCard(pid); else if (S.sel) closeCard();
+      const pid = S.view === 'top' ? pickTop(id, pt) : id; if (pid) openCard(pid); else if (S.sel) closeCard();
     }
   });
   await T.load(S.map, S.types, S.nt);
@@ -183,7 +237,7 @@ async function main() {
   if (Q.get('g')) setGroup(Q.get('g'));
   // 사용법 안내는 처음 한 번만 (레퍼런스 JFK·DFW)
   if (!Q.has('nohint') && !localStorage.getItem('tour:hint')) { showHint(); try { localStorage.setItem('tour:hint', '1'); } catch {} }
-  window.__tour = { S, T, info, levelsFor, countOf, GROUPS, openCard, closeCard, openVideo, setView, setFloor, setGroup, labelStat: () => S.labelStat, renderLabels };
+  window.__tour = { S, T, info, sheet, pickTop, levelsFor, countOf, GROUPS, openCard, closeCard, openVideo, setView, setFloor, setGroup, labelStat: () => S.labelStat, renderLabels };
   document.body.dataset.ready = '1';
 }
 let hintT = 0;
