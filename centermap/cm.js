@@ -687,7 +687,7 @@ function renderCards() {
     const ms = DICT.filter((x) => x.b !== '기타' && `${x.b} ${x.l} ${x.m} ${typeName(x.t)}`.toLowerCase().includes(q)).slice(0, 80);
     for (const x of ms) { const sp = specOf(x); CARD_SPECS[sp.ref] = sp; list.push(cardHtml(sp, x.m, `${x.b} · ${fmtM(x.W)}×${fmtM(x.D)}m`)); }
   }
-  $('cards').innerHTML = list.join('') || '<div class="cm-empty">찾는 기구가 없어요. «브랜드로 찾기»나 다른 낱말로 찾아 보세요.</div>';
+  $('cards').innerHTML = list.join('') || '<div class="cm-empty">찾는 기구가 없어요. 브랜드로 찾거나 다른 낱말로 찾아 보세요.</div>';
   renderTrayCounts();
 }
 function renderTrayCounts() {
@@ -825,7 +825,7 @@ function openFloorSheet(fl) {
     if (k === 'ok') { const v = $('fn').value.trim().slice(0, 12) || fl.name; if (v !== fl.name) { snap(); fl.name = v; changed(); } closeSheet(); return; }
     if (k === 'shape') { closeSheet(); setTool('shape'); return; }
     if (k === 'del') {
-      sheet(`<h3>${esc(fl.name)}을 지울까요?</h3><p class="sub">이 층의 기구 ${fl.items.length}개도 함께 지워져요. 위의 «되돌리기»로 다시 살릴 수 있어요.</p><div class="btns"><button class="sub" data-s="no">아니요</button><button class="danger" data-s="yes">지우기</button></div>`, (k2) => {
+      sheet(`<h3>${esc(fl.name)}을 지울까요?</h3><p class="sub">이 층의 기구 ${fl.items.length}개도 함께 지워져요. 위의 되돌리기로 다시 살릴 수 있어요.</p><div class="btns"><button class="sub" data-s="no">아니요</button><button class="danger" data-s="yes">지우기</button></div>`, (k2) => {
         if (k2 === 'yes') { snap(); S.map.floors = S.map.floors.filter((x) => x.id !== fl.id); S.fid = S.map.floors[0].id; S.sel = null; closeSheet(); fit(); changed(); toast('층을 지웠어요', true); } else closeSheet();
       });
     }
@@ -843,7 +843,7 @@ function openMore() {
     if (k === 'shape') setTool('shape');
     if (k === 'pub') publish();
     if (k === 'help') coach(0);
-    if (k === 'reset') sheet(`<h3>처음부터 다시 만들까요?</h3><p class="sub">지금 맵은 «되돌리기»로 다시 살릴 수 있어요. 고객에게 공개한 맵은 바뀌지 않아요.</p><div class="btns"><button class="sub" data-s="no">아니요</button><button class="danger" data-s="yes">다시 만들기</button></div>`, (k2) => { if (k2 === 'yes') { snap(); const h = S.hist; openStart(); S.hist = h; } else closeSheet(); });
+    if (k === 'reset') sheet(`<h3>처음부터 다시 만들까요?</h3><p class="sub">지금 맵은 되돌리기로 다시 살릴 수 있어요. 고객에게 공개한 맵은 바뀌지 않아요.</p><div class="btns"><button class="sub" data-s="no">아니요</button><button class="danger" data-s="yes">다시 만들기</button></div>`, (k2) => { if (k2 === 'yes') { snap(); const h = S.hist; openStart(); S.hist = h; } else closeSheet(); });
   });
 }
 function brandTree(onlyType) {
@@ -952,7 +952,7 @@ async function toggle3D(on = !S.v3) {
 const COACH = [
   { el: 'tray', t: '아래에서 기구를 골라 바닥으로 끌어다 놓아요. 눌러서 고른 뒤 바닥을 눌러도 돼요.' },
   { el: 'stage', t: '놓은 기구를 누르면 돌리기·복사·지우기가 나와요. 겹치면 빨갛게 보이고 빈자리로 옮겨져요.' },
-  { el: 'viewBtn', t: '저장은 저절로 돼요. «3D로 보기»를 누르면 입체로 봐요.' },
+  { el: 'viewBtn', t: '저장은 저절로 돼요. 3D로 보기를 누르면 입체로 봐요.' },
 ];
 function coach(i) {
   const c = $('coach');

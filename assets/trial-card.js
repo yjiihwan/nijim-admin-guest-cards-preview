@@ -17,7 +17,7 @@ const TRIAL_CARD = {
   section:'지금 체험권 이벤트 중인 센터',   // 앱 홈 칸 제목 그대로(SPEC.md)
   image:'12_trial_event_section.jpg',
   url:{
-    adApply:'(실서버 «온라인광고 신청하기»와 같은 신청 흐름)',
+    adApply:'(실서버의 온라인광고 신청하기와 같은 신청 흐름)',
     trialNew:'/admin/trial-event/new',      // 가칭 — 실제 체험권 이벤트 등록 화면 경로는 개발 확인
     trialManage:'/admin/trial-event',       // 가칭
   },
@@ -34,15 +34,15 @@ const TC_ICON = {
 /* 썸네일 아래 캡처 설명 — 상태마다 뜻이 달라 이미지에 글자를 넣지 않고 여기서 바꾼다.
    A·B에서 «내 센터가 보여요»라고 쓰면 아직 앱에 안 뜨는 센터가 오해한다(10-20 형 시정 ③) */
 const TC_CAP = {
-  AD_OFF:'앱 홈 체험권 칸 — 온라인광고를 진행하는 센터만 이 테두리 자리에 보여요',
-  AD_ON_NONE:'앱 홈 체험권 칸 — 체험권을 열면 우리 센터가 이 테두리 자리에 보여요',
-  AD_ON_ACTIVE:'앱 홈 체험권 칸 — 지금 우리 센터가 보이는 자리예요(예시 화면)',
-  AD_ON_SOLDOUT:'앱 홈 체험권 칸 — 수량을 채우면 우리 센터가 다시 이 자리에 보여요',
+  AD_OFF:'앱 홈 체험권 칸이에요. 온라인광고를 진행하는 센터만 이 테두리 자리에 보여요',
+  AD_ON_NONE:'앱 홈 체험권 칸이에요. 체험권을 열면 우리 센터가 이 테두리 자리에 보여요',
+  AD_ON_ACTIVE:'앱 홈 체험권 칸이에요. 지금 우리 센터가 보이는 자리예요(예시 화면)',
+  AD_ON_SOLDOUT:'앱 홈 체험권 칸이에요. 수량을 채우면 우리 센터가 다시 이 자리에 보여요',
 };
 const tcHead = (chip, ben, desc, state) => `<div class="gm-chd"><h3>${TRIAL_CARD.title}</h3>${chip}</div>
   <p class="gm-ben">${ben}</p>
   <p class="gm-desc">${desc}</p>
-  <div class="gm-thumb"><img src="img/${TRIAL_CARD.image}" alt="니짐내짐 앱 홈 «${TRIAL_CARD.section}» 칸 예시 화면"></div>
+  <div class="gm-thumb"><img src="img/${TRIAL_CARD.image}" alt="니짐내짐 앱 홈의 '${TRIAL_CARD.section}' 칸 예시 화면"></div>
   <p class="tc-cap">${TC_CAP[state]}</p>`;
 
 const tcSec = (n, h, body) => `<div class="nf-sec"><h4><span class="nf-n">${n}</span>${h}</h4>${body}</div>`;
@@ -61,7 +61,7 @@ function tcConditions(done){
 
 function trialCard(state){
   const d = TRIAL_CARD, x = d.demo;
-  const sec = `«${d.section}»`;
+  const sec = `'${d.section}'`;
   if(state==='AD_OFF'){
     const chip = '<span class="gm-chip s-none"><span class="gm-dot"></span>온라인광고 미진행 · 앱 미노출</span>';
     return `<article class="gm-card is-wide is-norder is-trial" data-key="${d.key}" data-state="${state}">

@@ -263,7 +263,7 @@ export function GuestModeCards({
                   className={`gm-cta v-${flowCtaVariant(flow)}`}
                   disabled={disabled}
                   aria-disabled={disabled}
-                  aria-label={`${def.title} — ${flowChipLabel(flow)} — ${label}`}
+                  aria-label={`${def.title}, ${flowChipLabel(flow)}, ${label}`}
                   onClick={() => {
                     if (disabled) return;
                     if (flow === 'ACTIVE') return navigate(ist.manageUrl || def.manageUrl, def);
@@ -312,7 +312,7 @@ export function GuestModeCards({
                 <button
                   type="button"
                   className={`gm-cta v-${instantCtaVariant(st)}`}
-                  aria-label={`${def.title} — ${instantChipLabel(st)} — ${label}`}
+                  aria-label={`${def.title}, ${instantChipLabel(st)}, ${label}`}
                   onClick={() => {
                     if (st === 'ACTIVE') return navigate(ins?.manageUrl || def.manageUrl, def);
                     return onActivate ? onActivate(def) : onApply(def);
@@ -374,7 +374,7 @@ export function GuestModeCards({
                 className={`gm-cta v-${variant}`}
                 disabled={status === 'PENDING'}
                 aria-disabled={status === 'PENDING'}
-                aria-label={`${def.title} — ${chipLabel(status)} — ${label}`}
+                aria-label={`${def.title}, ${chipLabel(status)}, ${label}`}
                 onClick={() => {
                   if (status === 'PENDING') return;
                   if (status === 'APPROVED') navigate(manageUrl, def);

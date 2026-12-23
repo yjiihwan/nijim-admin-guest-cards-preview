@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
-<title>Guest mode 카드 — 구현본 미리보기 (상태 전환 가능)</title>
+<title>Guest mode 카드 | 구현본 미리보기 (상태 전환 가능)</title>
 <link rel="stylesheet" href="assets/guest-mode-cards.css">
 <link rel="stylesheet" href="assets/norder-feature.css">
 <script src="assets/norder-feature.js"></script>
@@ -129,7 +129,7 @@ function render(mode){
     b.addEventListener('click',()=>{
       const {key,status,url} = b.dataset;
       const log = document.getElementById('log');
-      if(status==='PENDING'){ log.textContent = '검토중 — 클릭 무시됨(중복 신청 차단)'; return; }
+      if(status==='PENDING'){ log.textContent = '검토중이라 클릭이 무시됐습니다(중복 신청 차단)'; return; }
       log.textContent = status==='APPROVED'
         ? `[라우팅] ${key} → ${url} (신청 모달 아님)`
         : status==='REJECTED'
