@@ -15,7 +15,7 @@ const ONLY_PREVIEW = [[/^center(\.html|\.js|_app\.css|_base\.css|_tour\.css)$/, 
 const CONFIG = { 'tour_config.js': '맵을 읽는 곳(미리보기 local / 기구 QR api)', 'config.js': '편집기 저장하는 곳(미리보기 local / 기구 QR api)' };
 // 원래 다른 것 ③ html: 글꼴·아이콘 불러오기와 파일 경로만 다름 → 그 부분을 지우고 비교(?v= 숫자는 같아야 함)
 const HTML = { 'tour.html': '글꼴·아이콘 불러오기, 파일 경로', 'index.html': '글꼴·아이콘 불러오기, 파일 경로, 뒤로 가기 주소' };
-const norm = (t) => t.split('\n').filter((l) => !/rel="preconnect"|pretendard@|@font-face|^\s*$/.test(l)).map((l) => l.replace(/(href|src)="\/centermap\//g, '$1="').replace(/(id="backLink" href=")[^"]*"/, '$1"').trimEnd()).join('\n');
+const norm = (t) => t.split('\n').filter((l) => !/rel="preconnect"|^<link rel="icon"|pretendard@|@font-face|^\s*$/.test(l)).map((l) => l.replace(/(href|src)="\/centermap\//g, '$1="').replace(/(id="backLink" href=")[^"]*"/, '$1"').trimEnd()).join('\n');
 
 const bad = [], known = [], same = [], a = walk(A), b = new Set(walk(B));
 for (const f of a) {
