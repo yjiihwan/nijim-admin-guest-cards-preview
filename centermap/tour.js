@@ -99,19 +99,46 @@ function pickTop(hitId, pt) {
 // ---------- 기구 카드 ----------
 const ICO_PLAY = '<svg width="18" height="18" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="rgba(255,255,255,.22)"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>';
 const ICO_X = '<svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 2l10 10M12 2 2 12" stroke="#55555C" stroke-width="2" stroke-linecap="round"/></svg>';
+// 카드 그림 미리 부르기: 3D 가 뜬 뒤 이 센터 기구 그림을 2장씩 받아 풀어 둠(decode) → 판을 열거나 열린 채 바꿀 때 그림 칸이 비지 않음
+const IMG = new Map();   // src → { ok, p }
+function loadImg(src) {
+  let e = IMG.get(src); if (e) return e;
+  const im = new Image(); e = { ok: false, im };
+  e.p = new Promise((res) => { im.onload = () => (im.decode ? im.decode() : Promise.resolve()).catch(() => {}).then(() => { e.ok = true; res(); }); im.onerror = () => { e.ok = true; e.bad = true; res(); }; });
+  im.src = src; IMG.set(src, e); return e;
+}
+async function preloadImgs() {
+  const q = [...new Set(allItems().map((o) => info(o.it).img).filter(Boolean))];
+  const work = async () => { while (q.length) { while (sheet.raf || sheet.drag) await new Promise((r) => setTimeout(r, 120)); await loadImg(q.shift()).p; } };   // 판이 움직이는 동안엔 쉼
+  await Promise.all([work(), work()]);
+}
+let openTok = 0;
 function openCard(id) {
   const x = allItems().find((o) => o.it.id === id); if (!x) return closeCard();
-  S.sel = id; if (sheet.raf) sheet.selAfter = id; else T.select(id);   // 판이 움직이는 중(닫히다 다시 열기)이면 3D 강조는 판이 멈춘 뒤에 — 같은 프레임에 3D 다시 그리기가 겹치면 한 장 늦어짐
+  const tok = ++openTok, img = info(x.it).img, e = img ? loadImg(img) : null, c = $('card');
+  // 판이 떠 있는 채로 다른 기구: 그림이 아직 안 풀렸으면 3D 강조만 먼저 옮기고, 그림이 풀린 뒤(최대 0.3초) 내용을 바꿈 — 새 카드 첫 장면부터 그림이 보이게
+  if (e && !e.ok && !c.hidden && sheet.target === 0) {
+    S.sel = id; if (sheet.raf) sheet.selAfter = id; else T.select(id);
+    Promise.race([e.p, new Promise((r) => setTimeout(r, 300))]).then(() => { if (tok === openTok && S.sel === id) fillCard(id, x); });
+    return;
+  }
+  fillCard(id, x);
+}
+function fillCard(id, x) {
+  if (S.sel !== id) { S.sel = id; if (sheet.raf) sheet.selAfter = id; else T.select(id); }   // 판이 움직이는 중(닫히다 다시 열기)이면 3D 강조는 판이 멈춘 뒤에 — 같은 프레임에 3D 다시 그리기가 겹치면 한 장 늦어짐
+  const c = $('card'), top0 = !c.hidden && !sheet.drag && axis() === 'y' && !RM.matches ? c.getBoundingClientRect().top : null;
   const i = info(x.it), zone = (x.floor.zones || []).find((z) => x.it.x >= z.x && x.it.x <= z.x + z.w && x.it.y >= z.y && x.it.y <= z.y + z.h);
   const loc = [S.map.floors.length > 1 ? x.floor.name : '', zone ? zone.name : ''].filter(Boolean).join(' · ');
   const chips = (a, c) => (a.length ? a.map((p) => `<span class="chip ${c}">${esc(p)}</span>`).join('') : '<span class="chip n">없음</span>');
   $('card').innerHTML = `<div class="tr-grab"></div><button type="button" class="tr-x" data-close aria-label="닫기">${ICO_X}</button>
-    <div class="tc-head"><div class="tc-img">${i.img ? `<img decoding="async" src="${esc(i.img)}" alt="${esc(i.name)} 대표 그림">` : `<div class="noimg">${esc(i.type)}<br>그림 준비 중</div>`}</div>
+    <div class="tc-head"><div class="tc-img">${i.img ? `<img${(IMG.get(i.img) || {}).ok ? '' : ' decoding="async"'} src="${esc(i.img)}" alt="${esc(i.name)} 대표 그림">` : `<div class="noimg">${esc(i.type)}<br>그림 준비 중</div>`}</div>
       <div><div class="tc-name">${esc(i.name)}</div><div class="tc-model">${esc([i.brand, i.model].filter(Boolean).join(' · ') || '브랜드 없는 기구')}</div>${loc ? `<div class="tc-loc">${esc(loc)}</div>` : ''}</div></div>
     <dl class="tc-parts"><dt>주 부위</dt><dd>${chips(i.pri, 'm')}</dd><dt>보조 부위</dt><dd>${chips(i.sec, 's')}</dd></dl>
     ${i.video ? `<button type="button" class="tc-video" data-video="${esc(i.video)}">${ICO_PLAY}사용법 보기</button>` : '<div class="tc-novideo">사용법 영상은 준비 중이에요</div>'}
     <div class="tc-ex"><h4>이 기구로 할 수 있는 운동</h4>${i.ex.length ? `<ul>${i.ex.map((e, k) => `<li><span>${k + 1}</span>${esc(e)}</li>`).join('')}</ul>` : '<ul><li>운동 목록을 준비 중이에요</li></ul>'}</div>`;
   $('card').scrollTop = 0; $('tr').classList.add('cardon');
+  // 판 높이가 달라지면(열린 채·닫히는 중·열리는 중 모두) 달라진 만큼 pos 에 더해 윗선을 그 자리에 둔 뒤 같은 스프링으로 새 자리로(transform 만, 휴대폰, 움직이던 속도 그대로)
+  if (top0 !== null) { const d = top0 - c.getBoundingClientRect().top; if (Math.abs(d) > 1) { sheet.pos += d; paintSheet(); if (sheet.log.length < 4000) sheet.log.push(['h', +top0.toFixed(1), +c.getBoundingClientRect().top.toFixed(1), +d.toFixed(1)]); if (sheet.target === 0 && !sheet.raf) { sheet.v = 0; runSpring(0, SPRING.open); return; } } }
   sheetOpen();
 }
 // 닫기: 판만 내려가고 3D 시점·크기는 그대로. 강조 풀기(3D 다시 그리기)는 판이 다 내려간 뒤에 — 움직이는 동안 3D 를 안 그림
@@ -240,6 +267,7 @@ async function main() {
   if (!Q.has('nohint') && !localStorage.getItem('tour:hint')) { showHint(); try { localStorage.setItem('tour:hint', '1'); } catch {} }
   window.__tour = { S, T, info, sheet, pickTop, levelsFor, countOf, GROUPS, openCard, closeCard, openVideo, setView, setFloor, setGroup, labelStat: () => S.labelStat, renderLabels };
   document.body.dataset.ready = '1';
+  preloadImgs();
 }
 let hintT = 0;
 function showHint() { const h = $('hint'); h.textContent = matchMedia('(pointer:coarse)').matches ? '한 손가락으로 돌리고, 두 손가락으로 확대해요 · 기구를 눌러 보세요' : '끌어서 돌리고, 휠로 확대해요 · 기구를 눌러 보세요'; h.hidden = false; hintT = setTimeout(hideHint, 4500); relabel(); }
