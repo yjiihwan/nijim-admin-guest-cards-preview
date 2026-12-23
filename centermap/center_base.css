@@ -1,6 +1,6 @@
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{background:#EEEFF2}
-body{font-family:Pretendard,'Apple SD Gothic Neo',sans-serif;color:#1F2430;-webkit-font-smoothing:antialiased;letter-spacing:-0.2px}
+body{word-break:keep-all;overflow-wrap:break-word;font-family:Pretendard,'Apple SD Gothic Neo',sans-serif;color:#1F2430;-webkit-font-smoothing:antialiased;letter-spacing:-0.2px}
 button{font:inherit;cursor:pointer}
 input,select{font:inherit;color:inherit}
 
