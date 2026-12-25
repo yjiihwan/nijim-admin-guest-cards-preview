@@ -284,6 +284,9 @@ async function prepare() {
 const frame = () => new Promise(requestAnimationFrame);
 async function reveal() {
   const c = $('tr').classList; await frame(); await frame();
+  // 이름표·단추 글씨체가 늦으면 빈 흰 상자가 먼저 보인다 → 가려진 채로 기다림(최대 2.5초)
+  if (document.fonts) await Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 2500))]);
+  await frame(); await frame();
   c.add('show'); c.remove('loading');
   if (!RM.matches) await new Promise((r) => setTimeout(r, 260));
   $('load').hidden = true; c.remove('show');
