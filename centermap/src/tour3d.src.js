@@ -78,12 +78,12 @@ export async function mount(el, opt = {}) {
     for (const [p0, p1] of parts) { const len = p1 - p0; if (len < 0.02) continue; const mid = (p0 + p1) / 2; let cx = a[0] + ux * mid, cy = a[1] + uy * mid; if (outN) { cx += outN[0] * t / 2; cy += outN[1] * t / 2; } box(len + (outN ? t : 0), WALL_H, t, M.wall, cx, WALL_H / 2, cy, -ang, par); }
   }
 
-  let floors = [], items = [], bounds = null, seq = 0, curFloor = 'all';
+  let floors = [], items = [], bounds = null, seq = 0, curFloor = 'all', want = 0, got = 0;   // want·got = 모형이 있어야 할 기구 수·실제로 받은 수
   const byId = new Map();
   function clear() { root.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); root.clear(); items = []; byId.clear(); floors = []; }
 
   async function load(map, TYPES, NT = new Set()) {
-    const my = ++seq; clear();
+    const my = ++seq; clear(); want = got = 0;
     let ox = 0;
     for (const f of map.floors) {
       const g = new THREE.Group(); root.add(g);
@@ -103,7 +103,7 @@ export async function mount(el, opt = {}) {
       }
       const objs = await Promise.all(f.items.map(async (it) => {
         const Wm = it.W / 1000, Dm = it.D / 1000, Hm = it.H / 1000, t = TYPES[it.t], tpl = !!(t && t.tpl && !NT.has(it.ref)); let obj = null;
-        if (tpl) { try { obj = (await getModel(it.t)).clone(true); obj.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = true; m.receiveShadow = true; } }); fitMachine(obj, Wm, Dm, Hm); } catch (e) { obj = null; } }
+        if (tpl) { want++; try { obj = (await getModel(it.t)).clone(true); got++; obj.traverse((m) => { if (m.isMesh) { m.geometry = m.geometry.clone(); m.castShadow = true; m.receiveShadow = true; } }); fitMachine(obj, Wm, Dm, Hm); } catch (e) { obj = null; } }
         if (!obj) { obj = new THREE.Group(); const gg = new THREE.BoxGeometry(Wm, Hm, Dm), m = new THREE.Mesh(gg, M.base); m.position.y = Hm / 2; m.castShadow = true; obj.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(gg), M.edge); e.position.y = Hm / 2; obj.add(e); }
         obj.position.set(it.x, 0, it.y); obj.rotation.y = (-it.r * Math.PI) / 180;
         if (it.fl && tpl) obj.scale.x = -1;   // 무게추 덮개가 반대쪽인 기구: 좌우만 뒤집음
@@ -117,7 +117,7 @@ export async function mount(el, opt = {}) {
       floors.push(g);
     }
     setFloor(curFloor === 'all' || floors.some((g) => g.userData.id === curFloor) ? curFloor : 'all', true);
-    return { items: items.length };
+    return { items: items.length, want, got };
   }
 
   // 층: «전체»는 층을 옆으로 나란히 (위층이 아래층을 가리지 않게)

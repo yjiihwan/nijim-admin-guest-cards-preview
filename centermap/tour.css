@@ -30,8 +30,15 @@ button{font-family:inherit;color:inherit;border:0;background:none;padding:0;curs
 .tr-zoom button{width:40px;height:40px;font-size:21px;font-weight:500;display:flex;align-items:center;justify-content:center}
 .tr-zoom button+button{border-top:1px solid var(--line)}
 .tr-hint{position:absolute;z-index:3;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(22,22,28,.86);color:#fff;font-size:13px;font-weight:600;padding:9px 14px;border-radius:999px;white-space:nowrap;pointer-events:none}
-.tr-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:var(--t3);font-weight:600}
+.tr-load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 28px;text-align:center;line-height:1.5;word-break:keep-all;text-wrap:balance;font-size:14px;color:var(--t3);font-weight:600}
 .tr-load[hidden]{display:none}
+/* 준비가 끝나기 전: 3D·이름표·단추를 가림. display:none 이면 3D 크기가 0 으로 잡혀서 투명도로만 */
+.tr.loading :is(.tr-gl,.tr-lines,.tr-labels,.tr-flab,.tr-floors,.tr-zoom,.tr-hint,.tr-parts,.tr-count){opacity:0}
+.tr.loading :is(.tr-floors,.tr-zoom,.tr-parts){visibility:hidden}
+.tr.show :is(.tr-gl,.tr-lines,.tr-labels,.tr-flab,.tr-floors,.tr-zoom,.tr-hint,.tr-parts,.tr-count){transition:opacity .24s ease-out}
+.tr.show .tr-load{opacity:0;transition:opacity .12s ease-out}
+.tr-parts{min-height:38px}
+@media (prefers-reduced-motion:reduce){.tr.show :is(.tr-gl,.tr-lines,.tr-labels,.tr-flab,.tr-floors,.tr-zoom,.tr-hint,.tr-parts,.tr-count,.tr-load){transition:none}}
 .tr-bottom{position:relative;z-index:5;flex:none;background:#fff;border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
 .tr-count{margin:0 12px 9px;font-size:14px;font-weight:600;color:var(--t1);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .tr-count i{display:inline-block;width:10px;height:10px;border-radius:3px;background:var(--pri)}

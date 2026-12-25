@@ -1,5 +1,5 @@
 // 손님 «센터 둘러보기» — 층 고르기·부위 강조(개수)·기구 카드(사진·부위·사용법 영상·운동, 스프링 판)
-import { mount } from './tour3d.js';
+const lib = import('./tour3d.js?v=5'); lib.catch(() => {});   // 못 받으면 main 에서 안내 글로 — 맨 위 import 로 두면 화면 전체가 «불러오는 중»에서 멈춤
 const CFG = Object.assign({ mode: 'local', center: 'preview', centerName: '', assets: '', base: '', back: '' }, window.TOUR_CONFIG || {});
 const A = CFG.assets, $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
@@ -13,6 +13,7 @@ const GROUPS = [
 ];
 const S = { map: null, types: {}, det: {}, names: {}, photos: {}, group: null, floor: 'all', view: '3d', sel: null, labelStat: null, source: '' };
 
+const say = (msg) => Object.assign(new Error(msg), { say: msg });   // 손님에게 그대로 보여 줄 글이 있는 오류
 async function loadData() {
   const types = await fetch(`${A}data/types.json`).then((r) => r.json());
   for (const t of types.types) S.types[t.c] = t;
@@ -20,7 +21,7 @@ async function loadData() {
   if (CFG.mode === 'api') {
     const r = await fetch(`${CFG.base}/api/pub/centermap/${encodeURIComponent(CFG.center)}`);
     const j = await r.json().catch(() => ({}));
-    if (!r.ok || !j.map) throw new Error(j.error || '센터 맵이 아직 없어요.');
+    if (!r.ok || !j.map) throw say(j.error || '센터 맵이 아직 없어요.');
     S.map = j.map; S.names = j.names || {}; S.photos = j.photos || {}; S.det = j.detail || {}; CFG.centerName = j.center || CFG.centerName; S.source = 'api';
     return;
   }
@@ -238,7 +239,7 @@ function closeVideo() { $('video').hidden = true; $('video').innerHTML = ''; }
 
 function setView(v) {
   S.view = v; document.querySelectorAll('.tr-seg button').forEach((b) => { b.classList.toggle('on', b.dataset.v === v); b.setAttribute('aria-selected', b.dataset.v === v); });
-  T.setView(v); relabel();
+  if (S.ready) { T.setView(v); relabel(); }   // 준비 중에 누르면 고른 것만 기억했다가 준비가 끝날 때 그 보기로 연다
 }
 function setFloor(f) { S.floor = f; renderFloors(); T.setFloor(f); if (S.sel && !visItems().some((x) => x.it.id === S.sel)) closeCard(); renderParts(); applyHighlight(); relabel(); }
 function setGroup(g) { S.group = S.group === g ? null : g; renderParts(); applyHighlight(); relabel(); }
@@ -247,27 +248,45 @@ async function main() {
   if (Q.has('bare')) document.documentElement.classList.add('bare');
   if (CFG.back === 'history') $('back').addEventListener('click', (e) => { e.preventDefault(); if (history.length > 1) history.back(); });
   else $('back').href = CFG.back || 'center.html';
-  try { await loadData(); } catch (e) { $('load').textContent = e.message || '센터 맵을 불러오지 못했어요.'; return; }
+  if (Q.get('view') === 'top') setView('top');
+  try { await prepare(); } catch (e) { console.warn('tour:', e); $('load').textContent = e.say || '센터 맵을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.'; return; }
+  await reveal();
+  document.body.dataset.ready = '1';
+  preloadImgs();
+}
+// 자료·모형 받기 → 층·보기 방식·시점 맞추기까지. 그동안 3D 와 단추는 .loading 으로 안 보임(크기는 그대로 잡힘)
+async function prepare() {
+  await loadData();
   $('cname').textContent = CFG.centerName || S.map.name || '';
-  const st = $('stage');
-  T = await mount($('gl'), { base: `${A}models/`, keep: Q.has('keep'), pad: { t: 52, b: 12, l: 10, r: 58 } });
-    T.on((k, id, pt) => {
+  const { mount } = await lib;
+  T = await mount($('gl'), { base: `${A}models/`, keep: Q.has('keep'), pad: { t: 52, b: 12, l: 10, r: 58 } }).catch((e) => { console.warn('tour:', e); throw say('이 브라우저에서는 3D 지도를 열 수 없어요. 다른 브라우저에서 열어 주세요.'); });
+  T.on((k, id, pt) => {
     if (k === 'change') relabel(); if (k === 'start') hideHint();
     if (k === 'pick') {
       const pid = S.view === 'top' ? pickTop(id, pt) : id; if (pid) openCard(pid); else if (S.sel) closeCard();
     }
   });
-  await T.load(S.map, S.types, S.nt);
-  $('load').hidden = true;
+  const r = await T.load(S.map, S.types, S.nt);
+  if (r.want && !r.got) throw say('기구 그림을 불러오지 못했어요. 인터넷 연결을 확인하고 다시 열어 주세요.');
+  $('load').style.cssText = `bottom:auto;height:${$('load').offsetHeight}px`;   // 아래 부위 줄이 커져도 글자가 안 움직이게
+  S.ready = true;
   S.floor = Q.get('floor') || 'all';
   renderFloors(); renderParts(); T.setFloor(S.floor);
-  if (Q.get('view') === 'top') setView('top'); else relabel();
+  if (S.view === 'top') setView('top'); else relabel();
   if (Q.get('g')) setGroup(Q.get('g'));
   // 사용법 안내는 처음 한 번만 (레퍼런스 JFK·DFW)
   if (!Q.has('nohint') && !localStorage.getItem('tour:hint')) { showHint(); try { localStorage.setItem('tour:hint', '1'); } catch {} }
   window.__tour = { S, T, info, sheet, pickTop, levelsFor, countOf, GROUPS, openCard, closeCard, openVideo, setView, setFloor, setGroup, labelStat: () => S.labelStat, renderLabels };
   document.body.dataset.ready = '1';
   preloadImgs();
+}
+// 완성 장면을 가린 채로 먼저 그린 뒤(두 프레임) 글자를 흐리고 3D·단추를 투명도로만 나타낸다
+const frame = () => new Promise(requestAnimationFrame);
+async function reveal() {
+  const c = $('tr').classList; await frame(); await frame();
+  c.add('show'); c.remove('loading');
+  if (!RM.matches) await new Promise((r) => setTimeout(r, 260));
+  $('load').hidden = true; c.remove('show');
 }
 let hintT = 0;
 function showHint() { const h = $('hint'); h.textContent = matchMedia('(pointer:coarse)').matches ? '한 손가락으로 돌리고, 두 손가락으로 확대해요 · 기구를 눌러 보세요' : '끌어서 돌리고, 휠로 확대해요 · 기구를 눌러 보세요'; h.hidden = false; hintT = setTimeout(hideHint, 4500); relabel(); }
