@@ -59,7 +59,7 @@
 
 .gm-chd{display:flex;align-items:flex-start;gap:10px}
 /* WHY keep-all: 상태칩이 길어지면 좁은 화면에서 제목이 어절 중간에서 끊긴다("원격자동제/어") */
-.gm-chd h3{margin:0;font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.35;flex:1;min-width:0;
+.gm-chd h3{text-wrap:balance;margin:0;font-size:18px;font-weight:800;letter-spacing:-.025em;line-height:1.35;flex:1;min-width:0;
   word-break:keep-all}
 .gm-badge{flex:none;font-size:11px;font-weight:800;letter-spacing:-.01em;padding:3px 8px;border-radius:6px;
   background:var(--gm-pink-tint);color:var(--gm-pink-pressed);margin-right:2px}
