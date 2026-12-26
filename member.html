@@ -530,8 +530,8 @@ function photoFieldHtml(f){
   </div>`;
   return `<div class="ph-wrap">
     <div class="ph-tips">
-      <div class="ph-tip good"><b>이렇게 찍어주세요</b>밝을 때 · 정면에서 · 흔들리지 않게</div>
-      <div class="ph-tip bad"><b>이러면 다시 찍어야 해요</b>너무 멀리서 · 역광 · 일부만 잘림</div>
+      <div class="ph-tip good"><b>이렇게 찍어주세요</b>밝을 때&nbsp;· 정면에서&nbsp;· 흔들리지 않게</div>
+      <div class="ph-tip bad"><b>이러면 다시 찍어야 해요</b>너무 멀리서&nbsp;· 역광&nbsp;· 일부만 잘림</div>
     </div>
     <div class="ph-grid">${f.slots.map(slot).join('')}</div>
   </div>`;
@@ -661,7 +661,7 @@ function openSurvey(key){
   PHOTOS = {};
   CUR_SLOTS = PHOTO_SLOTS[key] ?? [];
   openMo(`<h3>${d.title} 도입 상담신청서</h3>
-    <p class="who"><b>제출해도 비용은 발생하지 않아요.</b> 견적을 받아보고 결정하시면 됩니다.<br>센터마다 현장이 다 달라서 사진 몇 장이면 전문가가 정확하게 판단해요. 어려운 건 안 여쭤볼게요.</p>
+    <p class="who"><b>제출해도 비용은 발생하지 않아요.</b> 견적을 받아보고 결정하시면&nbsp;됩니다.<br>센터마다 현장이 다 달라서 사진 몇 장이면 전문가가 정확하게 판단해요. 어려운 건 안 여쭤볼게요.</p>
     ${prev}
     ${FORMS[key].map(fieldHtml).join('')}
     <div class="sumbar" id="sumbar"></div>
