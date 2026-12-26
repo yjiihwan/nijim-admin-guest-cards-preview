@@ -28,11 +28,11 @@ const NF_ICON = {
 
 /* 입점 센터 «바로 시작하기» — 라벨은 N오더 센터 관리자 메뉴 이름 그대로(copy-admin.ts M2.nav) */
 const NF_START = [
-  {k:'STEP 1',t:'식당 제휴',p:'관리자 «제휴»에서 식당 초대 링크를 만들어 근처 식당에 보내요. 식당이 가입해 심사를 통과하면 제휴 신청이 들어오고, 수락하면 제휴가 맺어져요.',
+  {k:'STEP 1',t:'식당 제휴',p:'관리자 제휴 메뉴에서 식당 초대 링크를 만들어 근처 식당에 보내요. 식당이 가입해 심사를 통과하면 제휴 신청이 들어오고, 수락하면 제휴가 맺어져요.',
    btn:'제휴 메뉴 열기',menu:'제휴',url:'/admin/norder/restaurants'},
   {k:'STEP 2',t:'상품 등록',p:'식사권 이름·가격·사용 기간과 판매 수수료를 정해 등록해요. 보충제·음료 같은 일반상품도 같은 곳에서 등록해요.',
    btn:'상품 메뉴 열기',menu:'상품',url:'/admin/norder/products'},
-  {k:'STEP 3',t:'판매',p:'식당이 조건을 승인하면 판매가 바로 시작돼 회원 앱에 보여요. 들어온 주문과 사용 내역은 «주문»에서 확인해요.',
+  {k:'STEP 3',t:'판매',p:'식당이 조건을 승인하면 판매가 바로 시작돼 회원 앱에 보여요. 들어온 주문과 사용 내역은 주문 메뉴에서 확인해요.',
    btn:'주문 메뉴 열기',menu:'주문',url:'/admin/norder/orders'},
 ];
 
@@ -97,7 +97,7 @@ function norderMemberCard(st){
     ${nfHead(chip)}
     ${nfUnderstand()}
     ${nfGain()}
-    <div class="nf-sec"><h4><span class="nf-n">3</span>바로 시작하기 — 3단계</h4>
+    <div class="nf-sec"><h4><span class="nf-n">3</span>3단계로 바로 시작하기</h4>
       ${note}
       <div class="nf-start"${note?' style="margin-top:10px"':''}>${steps}</div>
     </div>
@@ -121,7 +121,7 @@ function nfToast(main, sub){
   t.innerHTML = `${main}${sub?`<small>${sub}</small>`:''}`;
   t.classList.add('show');
   clearTimeout(nfTimer); nfTimer = setTimeout(()=>t.classList.remove('show'), 2600);
-  const log = document.getElementById('log'); if(log) log.textContent = `${main}${sub?' — '+sub:''}`;
+  const log = document.getElementById('log'); if(log) log.textContent = `${main}${sub?` (${sub})`:''}`;
 }
 
 function bindNorderCard(){
@@ -130,11 +130,11 @@ function bindNorderCard(){
       const act = b.dataset.act;
       if(act==='join') return nfToast('[라우팅] 온라인광고 신청 화면으로 이동', NORDER_FEATURE.joinUrl);
       if(act==='menu'){ const s = NF_START[+b.dataset.i];
-        nfToast(`[라우팅] N 오더 관리자 «${s.menu}» 메뉴로 이동`, (b.dataset.on==='1'?'':'N 오더 사용 바로 시작 · ')+s.url);
+        nfToast(`[라우팅] N 오더 관리자 ${s.menu} 메뉴로 이동`, (b.dataset.on==='1'?'':'N 오더 사용 바로 시작 · ')+s.url);
         if(b.dataset.on!=='1') nfActivate(b);
         return; }
       if(b.dataset.on==='1') return nfToast('[라우팅] N 오더 관리자 대시보드로 이동', NORDER_FEATURE.manageUrl);
-      nfToast('N 오더를 바로 시작했어요 — 지금부터 사용중', '운영팀 승인 없이 즉시 사용');
+      nfToast('N 오더를 바로 시작했어요. 지금부터 사용 중이에요', '운영팀 승인 없이 즉시 사용');
       nfActivate(b);
     });
   });
